@@ -32,22 +32,54 @@ def main() -> int:
 
 def show_menu() -> int:
     print("Welcome to FinSight AI")
+    selection = None
     while True:
-        print("\n1. Try the sample statement\n2. Audit your CSV\n3. Ask the AI agent\n0. Exit")
+        filename = selection[0].name if selection else "None"
+        print(f"\nSelected CSV: {filename}")
+        print("1. Use the sample statement\n2. Upload or change CSV\n3. Ask the AI agent\n0. Exit")
         choice = input("Choose an option: ").strip()
-        if choice == "1":
-            run_audit(SAMPLE_STATEMENT, summary=True)
-        elif choice == "2":
-            path = input("Paste or drag your CSV here (Enter to go back): ").strip()
-            if path:
-                run_audit(statement_path(path), summary=True)
+        if choice in {"1", "2"}:
+            new_selection = select_statement(choice)
+            if new_selection is not None:
+                selection = new_selection
         elif choice == "3":
-            path = input("Paste or drag your CSV, or press Enter for the sample: ").strip()
-            run_agent(statement_path(path) if path else SAMPLE_STATEMENT, trace_sample=not path)
+            if selection is None:
+                selection = choose_statement_for_agent()
+            if selection is not None:
+                statement, is_sample = selection
+                run_agent(statement, trace_sample=is_sample)
         elif choice == "0":
             return 0
         else:
             print("Enter 1, 2, 3, or 0.")
+
+
+def select_statement(choice: str):
+    is_sample = choice == "1"
+    if is_sample:
+        statement = SAMPLE_STATEMENT
+    else:
+        path = input("Paste or drag your CSV here (Enter to go back): ").strip()
+        if not path:
+            return None
+        statement = statement_path(path)
+    if run_audit(statement, summary=True) == 0:
+        return statement, is_sample
+    return None
+
+
+def choose_statement_for_agent():
+    print("\nChoose a CSV for the agent.")
+    while True:
+        choice = input("1. Use the sample  2. Upload a CSV  0. Back: ").strip()
+        if choice == "0":
+            return None
+        if choice in {"1", "2"}:
+            selection = select_statement(choice)
+            if selection is not None:
+                return selection
+        else:
+            print("Enter 1, 2, or 0.")
 
 
 def statement_path(value: str) -> Path:

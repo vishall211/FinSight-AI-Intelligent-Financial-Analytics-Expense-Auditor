@@ -16,7 +16,7 @@ Open the terminal in the project folder and start FinSight:
 ./finsight
 ```
 
-Enter `1` to audit the sample, `2` to paste or drag in your CSV, or `0` to exit. Press Enter after each choice. In VS Code, use **Terminal → New Terminal** so you can type your choices. The menu shows a readable summary and lets you run another audit.
+Enter `1` to select and audit the sample, `2` to select and audit your own CSV, or `0` to exit. Press Enter after each choice. In VS Code, use **Terminal → New Terminal** so you can type your choices. The menu shows which CSV is selected and remembers it until you exit.
 
 The sample should show **₹9,597.25 in gross spending** and **one possible duplicate group**.
 
@@ -39,7 +39,7 @@ npm ci
 ollama pull qwen3:4b
 ```
 
-Use the command for your installed Python if it has a different name. The model download is about 2.5 GB. Then run `./finsight`, choose `3`, and press Enter to use the sample, or paste the path to your own CSV. Ask a question and enter `0` when you want to return to the menu. The first answer can take a minute or more while Ollama loads the model and runs the tools.
+Use the command for your installed Python if it has a different name. The model download is about 2.5 GB. Then run `./finsight` and choose `3` to ask questions about the selected CSV. If you haven't selected one, option `3` opens a menu to choose the sample or upload your own CSV. To switch files later, return to the main menu and choose `1` or `2`. The first answer can take a minute or more while Ollama loads the model and runs the tools.
 
 For a quick check, ask **“How much did I spend in November?”** The sample shows **₹3,623.50** and the tool used should be `monthly_burn`. You can run the same question directly:
 
