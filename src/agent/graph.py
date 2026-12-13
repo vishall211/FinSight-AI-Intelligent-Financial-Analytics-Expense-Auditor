@@ -1,0 +1,154 @@
+import shutil
+import sys
+from contextlib import asynccontextmanager
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from uuid import uuid4
+
+from httpx import RequestError
+from langchain.agents import create_agent
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain_mcp_adapters.client import MultiServerMCPClient
+from langchain_mcp_adapters.tools import load_mcp_tools
+from langchain_ollama import ChatOllama
+from langgraph.errors import GraphRecursionError
+from langsmith import tracing_context
+from ollama import AsyncClient, ResponseError
+
+from ..config import PROJECT_DIR, ollama_settings, run_with_trace
+from ..prompts import AUDIT_PROMPT
+from ..transactions import read_statement
+
+
+class AgentError(RuntimeError):
+    """The agent cannot answer with the current setup."""
+
+
+async def connect_ollama() -> ChatOllama:
+    model, base_url = ollama_settings()
+    try:
+        await AsyncClient(host=base_url, timeout=10).show(model)
+    except (ConnectionError, RequestError, TimeoutError) as error:
+        raise AgentError("Start Ollama, then try again.") from error
+    except ResponseError as error:
+        if error.status_code == 404:
+            raise AgentError(f"The model is missing. Run: ollama pull {model}") from error
+        raise AgentError(f"Ollama could not load {model}: {error}") from error
+    return ChatOllama(
+        model=model,
+        base_url=base_url,
+        temperature=0,
+        reasoning=False,
+        num_ctx=8192,
+        num_predict=384,
+        client_kwargs={"timeout": 120},
+    )
+
+
+async def read_with_filesystem_mcp(csv_path: Path) -> str:
+    executable = PROJECT_DIR / "node_modules" / ".bin" / "mcp-server-filesystem"
+    node = shutil.which("node")
+    if not node or not executable.is_file():
+        raise AgentError("Install Node.js 24 or later and run npm ci to set up Filesystem MCP.")
+    client = MultiServerMCPClient({
+        "filesystem": {
+            "transport": "stdio",
+            "command": node,
+            "args": [str(executable), "--read-only", "--confine-roots", str(csv_path.parent)],
+        },
+    })
+    async with client.session("filesystem") as session:
+        result = await session.call_tool("read_text_file", {"path": str(csv_path)})
+    content = (result.structuredContent or {}).get("content")
+    if result.isError or not isinstance(content, str):
+        raise AgentError("Filesystem MCP could not read the selected CSV.")
+    return content
+
+
+@asynccontextmanager
+async def audit_tools(statement: Path):
+    with TemporaryDirectory(prefix="finsight-") as folder:
+        workspace = Path(folder)
+        source = workspace / "input"
+        source.mkdir()
+        selected = source / "statement.csv"
+        data = statement.read_bytes()
+        # Check the encoding before Node reads the file as text.
+        data.decode("utf-8-sig")
+        selected.write_bytes(data)
+        snapshot = workspace / "statement.csv"
+        snapshot.write_bytes((await read_with_filesystem_mcp(selected)).encode("utf-8"))
+        transactions = read_statement(snapshot)
+        months = sorted({transaction.date.isoformat()[:7] for transaction in transactions})
+
+        client = MultiServerMCPClient({
+            "audit": {
+                "transport": "stdio",
+                "command": sys.executable,
+                "args": ["-m", "src.agent.mcp_server", str(snapshot)],
+                "cwd": str(PROJECT_DIR),
+            },
+        })
+        async with client.session("audit") as session:
+            yield await load_mcp_tools(session), months
+
+
+async def ask_statement(statement: Path, question: str | None, *, trace_sample: bool) -> int:
+    model = await connect_ollama()
+    session_id = str(uuid4())
+    messages = []
+    async with audit_tools(statement) as (tools, months):
+        prompt = f"{AUDIT_PROMPT}\nAvailable statement months: {', '.join(months)}."
+        graph = create_agent(model, tools=tools, system_prompt=prompt)
+        if question is None:
+            print("Ask about this statement. Enter 0 to go back.")
+        while True:
+            try:
+                current_question = question if question is not None else input("\nYou: ").strip()
+            except EOFError:
+                return 0
+            if current_question == "0":
+                return 0
+            if not current_question:
+                continue
+            if question is None:
+                print("Checking the statement...")
+            # The Qwen3 Ollama template can still start a thinking block.
+            model_question = (
+                f"{current_question}\n/no_think" if model.model.split(":")[0] == "qwen3"
+                else current_question
+            )
+            current_message = HumanMessage(content=model_question)
+            inputs = [*messages, current_message]
+            answered = False
+            try:
+                with tracing_context(enabled=False):
+                    result = await run_with_trace(
+                        graph, inputs, session_id=session_id, trace_sample=trace_sample
+                    )
+            except GraphRecursionError:
+                print("FinSight reached the tool limit. Try asking about one month or topic.")
+            except (ConnectionError, RequestError, ResponseError, TimeoutError) as error:
+                raise AgentError(f"Ollama could not answer: {error}") from error
+            else:
+                tool_results = [
+                    message for message in result["messages"][len(inputs):]
+                    if isinstance(message, ToolMessage) and message.status == "success"
+                ]
+                # Some Qwen responses put a draft and a closing tag in the answer text.
+                final_message = result["messages"][-1]
+                answer = str(final_message.text).rsplit("</think>", 1)[-1]
+                answer = answer.split("<think>", 1)[0].strip()
+                if tool_results:
+                    if not answer or final_message.response_metadata.get("done_reason") == "length":
+                        details = "\n".join(str(message.text) for message in tool_results)
+                        answer = f"Here are the audit results:\n{details}"
+                    messages.extend([current_message, AIMessage(content=answer)])
+                    print(f"\nFinSight: {answer}")
+                    used_tools = dict.fromkeys(message.name for message in tool_results)
+                    print(f"Tools used: {', '.join(used_tools)}")
+                    answered = True
+                else:
+                    print("FinSight: No audit result. Try asking about spending, categories, or duplicates.")
+            if question is not None:
+                return 0 if answered else 1

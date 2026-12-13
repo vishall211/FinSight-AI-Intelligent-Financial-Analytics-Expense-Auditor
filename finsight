@@ -1,6 +1,9 @@
 #!/bin/sh
 
 cd "$(dirname "$0")" || exit 1
+if [ -x .venv/bin/python ]; then
+    exec .venv/bin/python -u -m src.app "$@"
+fi
 if [ -x venv/bin/python ]; then
     exec venv/bin/python -u -m src.app "$@"
 fi

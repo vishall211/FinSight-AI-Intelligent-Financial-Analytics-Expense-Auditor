@@ -1,4 +1,5 @@
 import argparse
+import asyncio
 import json
 import shlex
 import sys
@@ -14,7 +15,12 @@ SAMPLE_STATEMENT = Path(__file__).resolve().parents[1] / "data" / "sample_transa
 def main() -> int:
     parser = argparse.ArgumentParser(description="Audit a FinSight transaction CSV.")
     parser.add_argument("statement", nargs="?", type=Path, help="Path to the statement CSV.")
+    parser.add_argument("--ask", metavar="QUESTION", help="Ask the agent about a CSV or the bundled sample.")
     args = parser.parse_args()
+    if args.ask is not None:
+        if not args.ask.strip():
+            parser.error("--ask requires a question.")
+        return run_agent(args.statement or SAMPLE_STATEMENT, args.ask, trace_sample=args.statement is None)
     if args.statement is None:
         try:
             return show_menu()
@@ -27,7 +33,7 @@ def main() -> int:
 def show_menu() -> int:
     print("Welcome to FinSight AI")
     while True:
-        print("\n1. Try the sample statement\n2. Audit your CSV\n0. Exit")
+        print("\n1. Try the sample statement\n2. Audit your CSV\n3. Ask the AI agent\n0. Exit")
         choice = input("Choose an option: ").strip()
         if choice == "1":
             run_audit(SAMPLE_STATEMENT, summary=True)
@@ -35,10 +41,13 @@ def show_menu() -> int:
             path = input("Paste or drag your CSV here (Enter to go back): ").strip()
             if path:
                 run_audit(statement_path(path), summary=True)
+        elif choice == "3":
+            path = input("Paste or drag your CSV, or press Enter for the sample: ").strip()
+            run_agent(statement_path(path) if path else SAMPLE_STATEMENT, trace_sample=not path)
         elif choice == "0":
             return 0
         else:
-            print("Enter 1, 2, or 0.")
+            print("Enter 1, 2, 3, or 0.")
 
 
 def statement_path(value: str) -> Path:
@@ -50,6 +59,29 @@ def statement_path(value: str) -> Path:
     except ValueError:
         return path
     return Path(parts[0]).expanduser() if len(parts) == 1 else path
+
+
+def run_agent(statement: Path, question=None, *, trace_sample: bool = False) -> int:
+    if sys.version_info < (3, 11):
+        print("The agent needs Python 3.11 or later. See the README for setup.", file=sys.stderr)
+        return 1
+    try:
+        from .agent.graph import AgentError, ask_statement
+    except ImportError:
+        print("Install the agent dependencies from requirements.txt first. See the README.", file=sys.stderr)
+        return 1
+
+    try:
+        return asyncio.run(ask_statement(statement, question, trace_sample=trace_sample))
+    except UnicodeDecodeError:
+        print("Could not read the statement. Save it as a UTF-8 CSV.", file=sys.stderr)
+        return 1
+    except (AgentError, ValueError, OSError) as error:
+        print(f"Could not run the agent. {error}", file=sys.stderr)
+        return 1
+    except ExceptionGroup as error:
+        print(f"Could not connect to MCP. {error.exceptions[0]}", file=sys.stderr)
+        return 1
 
 
 def run_audit(statement: Path, *, summary: bool = False) -> int:

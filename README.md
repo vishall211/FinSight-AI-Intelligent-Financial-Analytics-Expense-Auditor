@@ -2,7 +2,7 @@
 
 FinSight is a project for auditing UPI and bank statement CSVs. The goal is to help users see where their money went, understand monthly spending, and review possible duplicate charges.
 
-**Milestone 01** ships a synthetic sample, a CSV template, and a Python audit you can run from the terminal.
+**Milestone 01** added the synthetic sample, CSV template, and Python audit. **Milestone 02** adds an agent that can answer questions about a selected CSV.
 
 ## Prepare a transaction CSV
 
@@ -20,19 +20,38 @@ Enter `1` to audit the sample, `2` to paste or drag in your CSV, or `0` to exit.
 
 The sample should show **₹9,597.25 in gross spending** and **one possible duplicate group**.
 
-FinSight uses your local `venv` when it exists and otherwise uses `python3`. Python 3.9 or later works. The audit currently uses the standard library, so there are no external packages to install. To set up a virtual environment:
-
-```sh
-python3 -m venv venv
-source venv/bin/activate
-python -m pip install -r requirements.txt
-```
+FinSight looks for Python in `.venv` or `venv`, then falls back to `python3`. Options 1 and 2 work with Python 3.9 or later and use no external packages.
 
 For the full JSON report, pass the CSV path directly with `./finsight data/sample_transactions.csv`. It includes overall and monthly totals, spending by category, merchant and payment method, possible duplicate charges, and refund or reversal details. Amounts are strings with two decimal places so they can be read back without rounding.
 
 FinSight assigns categories using keywords from the merchant name and description. Unknown transactions appear under `Uncategorized`. The audit shows credits separately and excludes debits marked as internal transfers from gross spending. A possible duplicate includes line numbers and a reason. Its amount stays in the report until you review the statement.
 
 If the CSV has an invalid value, the audit shows the line to fix. The first four columns support a basic audit. Reference, time, and account details make duplicate checks more precise when the statement provides them.
+
+## Ask the AI agent
+
+The agent needs Python 3.11 or later, Node.js 24 or later, and [Ollama](https://ollama.com/download). With Ollama running, set up the project from the repository folder:
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+npm ci
+ollama pull qwen3:4b
+```
+
+Use the command for your installed Python if it has a different name. The model download is about 2.5 GB. Then run `./finsight`, choose `3`, and press Enter to use the sample, or paste the path to your own CSV. Ask a question and enter `0` when you want to return to the menu. The first answer can take a minute or more while Ollama loads the model and runs the tools.
+
+For a quick check, ask **“How much did I spend in November?”** The sample shows **₹3,623.50** and the tool used should be `monthly_burn`. You can run the same question directly:
+
+```sh
+./finsight --ask 'How much did I spend in November?'
+```
+
+FinSight reads a temporary copy of the selected statement through the read-only Filesystem MCP server. LangGraph calls one or more of three local FastMCP tools for spending totals, category breakdowns, or duplicate checks. The tools return numbers from the Python audit. Ollama uses those results to write the answer. Closing the agent removes the temporary statement copies.
+
+### Optional Langfuse traces
+
+Copy `.env.example` to `.env` and set `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, and `LANGFUSE_BASE_URL` from your Langfuse project. The agent sends traces only when you choose the bundled sample. Questions, model calls, and tool results for that sample can appear in the trace. Audits with a personal CSV stay local.
 
 ## Project progress
 

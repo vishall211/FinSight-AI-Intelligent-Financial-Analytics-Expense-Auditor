@@ -7,12 +7,17 @@
 - Added a welcome menu to run the sample or audit your own CSV.
 - Verified the sample gross spending of ₹9,597.25 and one duplicate group. A CSV with just four required columns also runs.
 
-## Upcoming milestones
+## Milestone 02 · Ask the agent
 
-| Milestone | Status | Scope |
-| --- | --- | --- |
-| 02. Agent and upload flow | Planned | Connect the audit to LangGraph and MCP, then add CSV upload and Langfuse tracing. |
-| 03. Evaluation and demo | Planned | Check known answers, document a failure and fix, and prepare the demo. |
+- Added option 3 to ask about the sample or a personal CSV.
+- Connected Ollama and LangGraph to three local FastMCP tools for totals, categories, and duplicate checks.
+- Verified that the read-only Filesystem MCP server feeds the audit tools. Checked the November total, category breakdown, and duplicate count against the sample.
+- Ran the November question against Qwen3 4B in Ollama. The agent selected `monthly_burn` and returned ₹3,623.50.
+- Added optional Langfuse tracing for the bundled sample. A local collector received the sample tool trace with a session ID and received no trace for a file selected by path.
+
+## Milestone 03 · Evaluation and demo
+
+Next, build the evaluation dataset, document a failure and fix, and prepare the demo.
 
 ## Decisions
 
@@ -20,6 +25,7 @@
 - Link a refund or reversal to the original purchase when its reference is available. Blank currency defaults to INR.
 - Keep categories out of the upload CSV so FinSight can assign them during the audit.
 - Preserve raw debit and credit totals. Exclude explicitly marked internal transfers from gross spending and flag potential duplicates for review.
-- Keep the audit on the Python standard library. Store amounts in paise so totals stay exact.
+- Keep the audit on the Python standard library. Install the agent packages separately in a virtual environment. Store amounts in paise so totals stay exact.
 - Use simple category rules and put unfamiliar transactions in `Uncategorized`.
+- Return only the requested spending metric. If the model cuts its reply short, show the audit tool result directly.
 - Use synthetic transactions for the demo and evaluation. See [data sources](data-sources.md) for the earlier public dataset review.
