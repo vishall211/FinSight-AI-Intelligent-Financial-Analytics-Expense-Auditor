@@ -1,6 +1,9 @@
+import json
+import re
 import shutil
 import sys
 from contextlib import asynccontextmanager
+from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import uuid4
@@ -8,6 +11,7 @@ from uuid import uuid4
 from httpx import RequestError
 from langchain.agents import create_agent
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain_core.runnables import RunnableLambda
 from langchain_mcp_adapters.client import MultiServerMCPClient
 from langchain_mcp_adapters.tools import load_mcp_tools
 from langchain_ollama import ChatOllama
@@ -18,6 +22,13 @@ from ollama import AsyncClient, ResponseError
 from ..config import PROJECT_DIR, ollama_settings, run_with_trace
 from ..prompts import AUDIT_PROMPT
 from ..transactions import read_statement
+
+
+TOP_CATEGORY_QUESTION = re.compile(
+    r"(?:where (?:did |do )?i (?:spend|spent|expend|ecpend) (?:the )?(?:most|more)"
+    r"|(?:what|which) (?:is |was )?(?:my )?(?:top|highest) spending category"
+    r"|which category (?:did |do )?i (?:spend|spent) (?:the )?most(?: (?:in|on))?)"
+)
 
 
 class AgentError(RuntimeError):
@@ -93,6 +104,31 @@ async def audit_tools(statement: Path):
             yield await load_mcp_tools(session), months
 
 
+def top_category_route(tool):
+    async def answer_top_category(state):
+        result = await tool.ainvoke({
+            "type": "tool_call",
+            "name": tool.name,
+            "args": {},
+            "id": str(uuid4()),
+        })
+        spending = json.loads(result.text)["spending"]["by_category"]
+        if spending:
+            largest = max(Decimal(amount) for amount in spending.values())
+            tied = [category for category, amount in spending.items() if Decimal(amount) == largest]
+            categories = ", ".join(tied)
+            amount = f"₹{largest:,.2f}"
+            if len(tied) == 1:
+                answer = f"Your highest spending category was {categories} at {amount}."
+            else:
+                answer = f"Your highest spending categories were {categories}, at {amount} each."
+        else:
+            answer = "There was no spending in the selected statement."
+        return {"messages": [*state["messages"], result, AIMessage(content=answer)]}
+
+    return RunnableLambda(answer_top_category)
+
+
 async def ask_statement(statement: Path, question: str | None, *, trace_sample: bool) -> int:
     model = await connect_ollama()
     session_id = str(uuid4())
@@ -100,6 +136,8 @@ async def ask_statement(statement: Path, question: str | None, *, trace_sample: 
     async with audit_tools(statement) as (tools, months):
         prompt = f"{AUDIT_PROMPT}\nAvailable statement months: {', '.join(months)}."
         graph = create_agent(model, tools=tools, system_prompt=prompt)
+        category_tool = next(tool for tool in tools if tool.name == "categorize_csv")
+        category_route = top_category_route(category_tool)
         if question is None:
             print("Ask about this statement. Enter 0 to go back.")
         while True:
@@ -120,11 +158,13 @@ async def ask_statement(statement: Path, question: str | None, *, trace_sample: 
             )
             current_message = HumanMessage(content=model_question)
             inputs = [*messages, current_message]
+            normalized = " ".join(current_question.casefold().split()).rstrip("?!.,")
+            route = category_route if TOP_CATEGORY_QUESTION.fullmatch(normalized) else graph
             answered = False
             try:
                 with tracing_context(enabled=False):
                     result = await run_with_trace(
-                        graph, inputs, session_id=session_id, trace_sample=trace_sample
+                        route, inputs, session_id=session_id, trace_sample=trace_sample
                     )
             except GraphRecursionError:
                 print("FinSight reached the tool limit. Try asking about one month or topic.")
@@ -149,6 +189,9 @@ async def ask_statement(statement: Path, question: str | None, *, trace_sample: 
                     print(f"Tools used: {', '.join(used_tools)}")
                     answered = True
                 else:
-                    print("FinSight: No audit result. Try asking about spending, categories, or duplicates.")
+                    print(
+                        "FinSight couldn't choose an audit tool. "
+                        "Try 'Where did I spend the most?' or 'How much did I spend in November?'"
+                    )
             if question is not None:
                 return 0 if answered else 1

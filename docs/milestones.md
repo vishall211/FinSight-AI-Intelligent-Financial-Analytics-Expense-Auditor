@@ -14,6 +14,7 @@
 - Verified that the read-only Filesystem MCP server feeds the audit tools. Checked the November total, category breakdown, and duplicate count against the sample.
 - Ran the November question against Qwen3 4B in Ollama. The agent selected `monthly_burn` and returned ₹3,623.50.
 - Added optional Langfuse tracing for the bundled sample. A local collector received the sample tool trace with a session ID and received no trace for a file selected by path.
+- Routed common “where did I spend the most?” questions directly to the category tool.
 
 ## Milestone 03 · Evaluation and demo
 
