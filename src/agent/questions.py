@@ -33,7 +33,7 @@ RANKING_WORDS = set(
     "single one day days date dates daily weekday weekdays week month months monthly hour hours "
     "hourly time times daypart highest most more biggest largest peak top spend spending spent "
     "expense expenses expence expences expenditure cost costs total totals please tell show when".split()
-)
+) | set(MONTHS) | {month[:3] for month in MONTHS} | {"sept", "september"}
 FILTER_ALIASES = {
     "category": {
         "groceries": ("grocery", "supermarket"),
@@ -104,8 +104,26 @@ def spending_rank(question: str) -> str | None:
 
 def whole_statement_rank(question: str) -> dict | None:
     group = spending_rank(question)
-    if group and not DATE_CUE.search(question) and set(searchable_text(question).split()) <= RANKING_WORDS:
-        return {"operation": "breakdown", "metric": "spending", "group_by": group, "limit": 1}
+    words = set(searchable_text(question).split())
+    words = {word for word in words if not re.fullmatch(r"[0-9]{4}", word)}
+    has_specific_period = bool(
+        explicit_months(question)
+        or re.search(ISO_DATE, question)
+        or re.search(r"\b(?:last|this|past|previous) (?:day|week|month|year)|today|yesterday\b", question)
+    )
+    if group and words <= RANKING_WORDS:
+        arguments = {
+            "operation": "breakdown",
+            "metric": "spending",
+            "group_by": group,
+            "limit": 1,
+        }
+        months = explicit_months(question)
+        if has_specific_period and len(months) == 1 and group != "month":
+            arguments["scope"] = {"month": months[0]}
+        elif has_specific_period:
+            return None
+        return arguments
     return None
 
 
