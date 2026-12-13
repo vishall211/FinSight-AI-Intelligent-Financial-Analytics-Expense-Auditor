@@ -37,3 +37,7 @@ If the CSV has an invalid value, the audit shows the line to fix. The first four
 ## Project progress
 
 The [milestone log](docs/milestones.md) records what shipped and what comes next.
+
+## License
+
+FinSight is available under the [MIT License](LICENSE).
