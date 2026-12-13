@@ -22,7 +22,15 @@ from ollama import AsyncClient, ResponseError
 from ..config import PROJECT_DIR, ollama_settings, run_with_trace
 from ..prompts import AUDIT_PROMPT, QUERY_PROMPT
 from ..transactions import read_statement
-from .questions import FOLLOW_UP, PeriodError, explicit_months, format_total, ground_query, total_arguments
+from .questions import (
+    FOLLOW_UP,
+    PeriodError,
+    explicit_months,
+    format_total,
+    ground_query,
+    total_arguments,
+    whole_statement_rank,
+)
 from .statement_query import StatementQuery
 
 
@@ -144,6 +152,15 @@ def total_route(tool, arguments):
     return RunnableLambda(answer_total)
 
 
+def ranking_route(tool, arguments):
+    async def answer_ranking(state):
+        result = await call_audit_tool(tool, {"query": arguments})
+        answer = json.loads(result.text)["answer"]
+        return {"messages": [*state["messages"], result, AIMessage(content=answer)]}
+
+    return RunnableLambda(answer_ranking)
+
+
 def flexible_route(model, tool, months, fallback):
     planner = model.with_structured_output(StatementQuery, method="json_schema", include_raw=True)
 
@@ -210,8 +227,11 @@ async def ask_statement(statement: Path, question: str | None, *, trace_sample: 
                     return 1
                 continue
             route = general_route
+            ranking = whole_statement_rank(normalized)
             if arguments is not None:
                 route = total_route(tools_by_name["monthly_burn"], arguments)
+            elif ranking is not None:
+                route = ranking_route(query_tool, ranking)
             elif TOP_CATEGORY_QUESTION.fullmatch(normalized):
                 route = category_route
             answered = False

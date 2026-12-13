@@ -59,6 +59,8 @@ You can ask questions like:
 
 The query tool can combine dates, amounts, categories, merchants, payment methods, accounts, and transaction kinds. It supports totals, counts, averages, breakdowns, comparisons, transaction lists, and duplicate checks. It can ask for clarification when the dates or filters are unclear.
 
+For “when did I spend the most?”, specify a day, month, or time of day. FinSight adds spending across the selected statement and ranks the requested groups. Time of day uses one-hour groups and skips rows with no `transaction_time`. If you ask for the highest spending day and its time, FinSight shows the peak hour on that day.
+
 FinSight reads a temporary copy through the read-only Filesystem MCP server. The agent uses local FastMCP tools for statement queries, spending totals, category breakdowns, and duplicate checks. Closing the agent removes the temporary statement copies.
 
 ### Optional Langfuse traces

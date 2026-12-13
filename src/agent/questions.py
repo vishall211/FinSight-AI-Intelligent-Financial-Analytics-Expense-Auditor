@@ -20,7 +20,20 @@ MONTH_WORD = "|".join(f"{month}|{month[:3]}" for month in MONTHS)
 EXPLICIT_MONTH = re.compile(
     rf"\b(?:({MONTH_WORD}|sept)\.?\s+([0-9]{{4}})|([0-9]{{4}}-(?:0[1-9]|1[0-2]))(?!-[0-9]))\b"
 )
+DATE_CUE = re.compile(
+    rf"\b(?:{ISO_DATE}|[0-9]{{4}}-[0-9]{{2}}|{MONTH_WORD}|sept|[0-9]{{4}}|"
+    r"(?:last|this|past|previous) (?:day|week|month|year)|today|yesterday)\b"
+)
 FOLLOW_UP = re.compile(r"^(?:and\b|what about\b|how about\b|same\b)|\b(?:those|these|them)\b", re.I)
+RANKING_WORD = re.compile(r"\b(?:highest|most|more|biggest|largest|peak|top)\b")
+SPENDING_WORD = re.compile(r"\b(?:spend|spending|spent|expens(?:e|es)|expenc(?:e|es)|expenditure|costs?)\b")
+RANKING_WORDS = set(
+    "in on at which what i my me do did does is am was were are the a per by for of and or "
+    "over across during all whole entire statement csv historically typically usually have had "
+    "single one day days date dates daily weekday weekdays week month months monthly hour hours "
+    "hourly time times daypart highest most more biggest largest peak top spend spending spent "
+    "expense expenses expence expences expenditure cost costs total totals please tell show when".split()
+)
 FILTER_ALIASES = {
     "category": {
         "groceries": ("grocery", "supermarket"),
@@ -66,6 +79,36 @@ def searchable_text(value: str) -> str:
     return " ".join(re.findall(r"[^\W_]+", value.casefold()))
 
 
+def spending_rank(question: str) -> str | None:
+    if not (RANKING_WORD.search(question) and SPENDING_WORD.search(question)):
+        return None
+    if re.search(r"\b(?:largest|biggest|highest|top) (?:individual )?(?:payments?|transactions?|charges?|debits?)\b", question):
+        return None
+    if re.search(r"\b(?:weekday|day of (?:the )?week)\b", question):
+        return "weekday"
+    named = re.search(r"\b(?:which|what|by|per|single) (day|date|month|hour|time)\b", question)
+    if named:
+        group = {"day": "date", "date": "date", "month": "month", "hour": "hour", "time": "hour"}[named[1]]
+    elif re.search(r"\b(?:daily|day)\b", question):
+        group = "date"
+    elif re.search(r"\b(?:monthly|month)\b", question):
+        group = "month"
+    elif re.search(r"\b(?:hourly|hour|times?)\b", question):
+        group = "hour"
+    else:
+        return None
+    if group == "date" and re.search(r"\band (?:the )?(?:time|hour)\b", question):
+        return "date_hour"
+    return group
+
+
+def whole_statement_rank(question: str) -> dict | None:
+    group = spending_rank(question)
+    if group and not DATE_CUE.search(question) and set(searchable_text(question).split()) <= RANKING_WORDS:
+        return {"operation": "breakdown", "metric": "spending", "group_by": group, "limit": 1}
+    return None
+
+
 def ground_query(arguments: dict, question: str, context: str) -> dict:
     """Keep filters tied to words from the question or a real follow-up."""
     named_months = explicit_months(question)
@@ -83,12 +126,22 @@ def ground_query(arguments: dict, question: str, context: str) -> dict:
         arguments["metric"] = names.pop() + "s"
     if arguments["operation"] == "list" and re.search(r"\b(?:largest|biggest|highest|most expensive|top)\b", question):
         arguments["operation"] = "largest"
+    rank = spending_rank(question)
+    if rank and arguments["operation"] in {"list", "largest", "total", "breakdown"}:
+        arguments.update(operation="breakdown", group_by=rank)
+        if not re.search(r"\btop (?:[0-9]+|two|three|four|five|ten)\b", question):
+            arguments["limit"] = 1
 
     words = f" {searchable_text(context)} "
     for name in ("scope", "comparison"):
         scope = arguments.get(name)
         if scope is None:
             continue
+        if not DATE_CUE.search(context):
+            for field in ("month", "start_date", "end_date"):
+                scope.pop(field, None)
+        if not re.search(r"\b(?:description|narration|memo|contains|containing)\b|[\"“]", context):
+            scope.pop("description", None)
         for field in ("category", "merchant", "payment_method", "account", "transaction_kind", "description", "reference"):
             value = scope.get(field)
             if not value:

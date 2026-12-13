@@ -18,6 +18,7 @@
 - Routed common “where did I spend the most?” questions directly to the category tool.
 - Routed common spending and income questions to the totals tool. Added inclusive date ranges and kept income separate from refunds and transfers.
 - Added a shared statement query so the agent can combine filters, compare periods, count transactions, and list matching rows. Ollama interprets the question and Python calculates the result.
+- Fixed rankings by day, month, and hour so questions about peak spending use grouped totals across the statement. Time comparisons report missing timestamps.
 
 ## Milestone 03 · Evaluation and demo
 

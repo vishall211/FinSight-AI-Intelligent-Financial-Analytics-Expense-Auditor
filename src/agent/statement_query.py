@@ -58,7 +58,8 @@ class StatementQuery(BaseModel):
     metric: Literal["spending", "income", "credits", "debits", "transactions"] = "spending"
     scope: StatementScope = Field(default_factory=StatementScope)
     comparison: StatementScope | None = None
-    group_by: Literal["category", "merchant", "payment_method", "account", "transaction_kind", "month", "date"] = "category"
+    group_by: Literal["category", "merchant", "payment_method", "account", "transaction_kind",
+                      "month", "date", "weekday", "hour", "date_hour"] = "category"
     limit: int = Field(default=5, ge=1, le=20)
     clarification: str = ""
 
@@ -113,6 +114,7 @@ def row_labels(transaction: Transaction) -> dict[str, str]:
         "reference": transaction.reference,
         "month": day[:7],
         "date": day,
+        "weekday": transaction.date.strftime("%A"),
     }
 
 
@@ -151,6 +153,71 @@ def scope_label(scope: StatementScope) -> str:
         symbols = {"gt": ">", "gte": "≥", "lt": "<", "lte": "≤", "eq": "="}
         parts.append(f"amount {symbols[scope.amount.operator]} ₹{scope.amount.rupees:,.2f}")
     return ", ".join(parts) or "whole statement"
+
+
+def ranked_groups(totals: Counter, limit: int) -> list[tuple[str, int]]:
+    if not totals:
+        return []
+    ordered = sorted(totals.items(), key=lambda item: (-item[1], item[0]))
+    cutoff = ordered[min(limit, len(ordered)) - 1][1]
+    return [(name, amount) for name, amount in ordered if amount >= cutoff]
+
+
+def hourly_totals(rows: list[Transaction]) -> tuple[Counter, list[Transaction]]:
+    totals = Counter()
+    missing = []
+    for row in rows:
+        if row.transaction_time:
+            hour = row.transaction_time[:2]
+            totals[f"{hour}:00–{hour}:59"] += row.amount_paise
+        else:
+            missing.append(row)
+    return totals, missing
+
+
+def missing_times_note(rows: list[Transaction]) -> str:
+    amount = sum(row.amount_paise for row in rows)
+    transactions = "transaction" if len(rows) == 1 else "transactions"
+    return f"Time comparison excluded {len(rows)} untimed {transactions} totaling {rupees(amount)}."
+
+
+def spending_breakdown(rows: list[Transaction], query: StatementQuery, label: str, scope: str) -> dict:
+    group = query.group_by
+    missing = []
+    if group == "hour":
+        totals, missing = hourly_totals(rows)
+        if not totals:
+            return {"answer": "The matching transactions have no recorded times. "
+                              "Add transaction_time to the CSV to compare spending by hour."}
+    else:
+        totals = Counter()
+        for row in rows:
+            key = row.date.isoformat() if group == "date_hour" else row_labels(row)[group]
+            totals[key or "Unspecified"] += row.amount_paise
+
+    group_name = {"date_hour": "date", "hour": "hour of day"}.get(group, group.replace("_", " "))
+    lines = [f"{label} by {group_name} ({scope}):"]
+    ranked = ranked_groups(totals, query.limit)
+    for name, amount in ranked:
+        lines.append(f"- {display_text(name)}: {rupees(amount)}")
+        if group != "date_hour":
+            continue
+        day_rows = [row for row in rows if row.date.isoformat() == name]
+        hours, untimed = hourly_totals(day_rows)
+        if not hours:
+            lines.append("  No transaction times were recorded on this date.")
+        for hour, hourly_amount in ranked_groups(hours, 1):
+            times = sorted({row.transaction_time[:5] for row in day_rows if row.transaction_time[:2] == hour[:2]})
+            recorded = f" Recorded at {times[0]}." if len(times) == 1 else ""
+            lines.append(f"  Peak hour: {hour}, {rupees(hourly_amount)}.{recorded}")
+        if untimed and hours:
+            lines.append(f"  {missing_times_note(untimed)}")
+    if missing:
+        lines.append(missing_times_note(missing))
+    return {
+        "answer": "\n".join(lines),
+        "groups": [{"label": name, "amount_paise": amount} for name, amount in ranked],
+    }
 
 
 def query_statement_rows(transactions: list[Transaction], query: StatementQuery) -> dict:
@@ -196,13 +263,8 @@ def query_statement_rows(transactions: list[Transaction], query: StatementQuery)
         label = f"Average {label.lower()} per transaction" if operation == "average" else label
         return {"answer": f"{label} ({scope}): {rupees(amount)}.", "count": len(rows), "total_paise": total}
     if operation == "breakdown":
-        groups = Counter()
-        for transaction in rows:
-            group = row_labels(transaction)[query.group_by] or "Unspecified"
-            groups[group] += transaction.amount_paise
-        lines = [f"- {display_text(name)}: {rupees(amount)}" for name, amount in groups.most_common(query.limit)]
-        heading = f"{label} by {query.group_by.replace('_', ' ')} ({scope}):"
-    elif operation == "duplicates":
+        return spending_breakdown(rows, query, label, scope)
+    if operation == "duplicates":
         groups = duplicate_candidates(rows)
         heading = f"{len(groups)} possible duplicate groups ({scope})."
         lines = [

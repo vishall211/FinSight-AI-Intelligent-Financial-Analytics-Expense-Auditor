@@ -31,6 +31,9 @@ Use total for one sum, count for how many, average for mean amount, breakdown fo
 sums by a field, largest for the biggest individual payments, list for recent or
 matching rows, duplicates for duplicate groups, and compare for two scopes.
 For top groups use breakdown with a limit. The default limit is five.
+For the highest spending date, month or hour of day, use breakdown with limit 1
+and group_by date, month or hour. Use date_hour when asked for both the highest
+spending day and its peak time. Leave the period empty unless the user names one.
 For compare, set the first selection in scope and the differences for the second
 selection in comparison. Include both periods when the user compares two months.
 Shared non-date filters are inherited. If a question
