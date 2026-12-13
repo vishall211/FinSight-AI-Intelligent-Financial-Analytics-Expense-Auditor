@@ -1,0 +1,12 @@
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.DS_Store
+
+# Keep personal statements and exported reports out of Git.
+*.csv
+!data/sample_transactions.csv
+!data/transaction_template.csv
+reports/

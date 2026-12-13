@@ -1,0 +1,102 @@
+import argparse
+import json
+import shlex
+import sys
+from pathlib import Path
+
+from .audit import build_report
+from .transactions import StatementError, read_statement
+
+
+SAMPLE_STATEMENT = Path(__file__).resolve().parents[1] / "data" / "sample_transactions.csv"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Audit a FinSight transaction CSV.")
+    parser.add_argument("statement", nargs="?", type=Path, help="Path to the statement CSV.")
+    args = parser.parse_args()
+    if args.statement is None:
+        try:
+            return show_menu()
+        except (EOFError, KeyboardInterrupt):
+            print("\nGoodbye.")
+            return 0
+    return run_audit(args.statement)
+
+
+def show_menu() -> int:
+    print("Welcome to FinSight AI")
+    while True:
+        print("\n1. Try the sample statement\n2. Audit your CSV\n0. Exit")
+        choice = input("Choose an option: ").strip()
+        if choice == "1":
+            run_audit(SAMPLE_STATEMENT, summary=True)
+        elif choice == "2":
+            path = input("Paste or drag your CSV here (Enter to go back): ").strip()
+            if path:
+                run_audit(statement_path(path), summary=True)
+        elif choice == "0":
+            return 0
+        else:
+            print("Enter 1, 2, or 0.")
+
+
+def statement_path(value: str) -> Path:
+    path = Path(value).expanduser()
+    if path.exists():
+        return path
+    try:
+        parts = shlex.split(value)
+    except ValueError:
+        return path
+    return Path(parts[0]).expanduser() if len(parts) == 1 else path
+
+
+def run_audit(statement: Path, *, summary: bool = False) -> int:
+    try:
+        transactions = read_statement(statement)
+    except UnicodeDecodeError:
+        print("Could not read the statement. Save it as a UTF-8 CSV.", file=sys.stderr)
+        return 1
+    except (StatementError, OSError) as error:
+        print(f"Could not read the statement. {error}", file=sys.stderr)
+        return 1
+
+    report = build_report(transactions)
+    if summary:
+        print_summary(report)
+    else:
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+    return 0
+
+
+def print_summary(report: dict) -> None:
+    totals = report["totals"]
+    print(f"\nAudit summary · {report['transaction_count']} transactions")
+    print(f"Gross spending: ₹{totals['gross_spending']}")
+    print(f"Total credits:  ₹{totals['raw_credits']}")
+    print("\nMonthly spending")
+    for month, amounts in report["months"].items():
+        print(f"  {month}: ₹{amounts['gross_spending']}")
+
+    if totals["by_category"]:
+        print("\nSpending by category")
+        for category, amount in totals["by_category"].items():
+            print(f"  {category}: ₹{amount}")
+
+    duplicates = report["duplicate_candidates"]
+    print(f"\nPossible duplicate groups: {len(duplicates)}")
+    for duplicate in duplicates:
+        lines = ", ".join(str(line) for line in duplicate["lines"])
+        print(f"  Lines {lines} · ₹{duplicate['amount']} · {duplicate['reason']}")
+
+    if report["refunds_and_reversals"]:
+        print("\nRefunds and reversals")
+        for adjustment in report["refunds_and_reversals"]:
+            original = adjustment["original_line"]
+            link = f"Original purchase on line {original}." if original else "No purchase linked."
+            print(f"  Line {adjustment['line']} · {adjustment['kind'].title()} · ₹{adjustment['amount']} · {link}")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
