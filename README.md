@@ -49,7 +49,17 @@ For a quick check, ask **“How much did I spend in November?”** The sample sh
 
 You can also ask for income, total credits, or spending between two dates. Date ranges include both ends. Income counts credits marked `income` in the CSV. Refunds and internal transfers are separate, and FinSight points out credits that were left unclassified.
 
-FinSight reads a temporary copy of the selected statement through the read-only Filesystem MCP server. LangGraph calls one or more of three local FastMCP tools for spending totals, category breakdowns, or duplicate checks. The tools return numbers from the Python audit. Ollama uses those results to write the answer. Closing the agent removes the temporary statement copies.
+For questions that combine several details, Ollama turns the question into a query with an operation, dates, and filters. The local audit validates the query, reads the selected rows, and calculates the answer in Python. It shows the filters it applied so you can check which transactions counted.
+
+You can ask questions like:
+
+- “How much did I pay Book Lane by card in November 2026?”
+- “Was my dining bill higher in October or November 2026?”
+- “Show my three biggest debits above ₹400 in November 2026.”
+
+The query tool can combine dates, amounts, categories, merchants, payment methods, accounts, and transaction kinds. It supports totals, counts, averages, breakdowns, comparisons, transaction lists, and duplicate checks. It can ask for clarification when the dates or filters are unclear.
+
+FinSight reads a temporary copy through the read-only Filesystem MCP server. The agent uses local FastMCP tools for statement queries, spending totals, category breakdowns, and duplicate checks. Closing the agent removes the temporary statement copies.
 
 ### Optional Langfuse traces
 

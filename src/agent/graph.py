@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from httpx import RequestError
 from langchain.agents import create_agent
-from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 from langchain_core.runnables import RunnableLambda
 from langchain_mcp_adapters.client import MultiServerMCPClient
 from langchain_mcp_adapters.tools import load_mcp_tools
@@ -20,9 +20,10 @@ from langsmith import tracing_context
 from ollama import AsyncClient, ResponseError
 
 from ..config import PROJECT_DIR, ollama_settings, run_with_trace
-from ..prompts import AUDIT_PROMPT
+from ..prompts import AUDIT_PROMPT, QUERY_PROMPT
 from ..transactions import read_statement
-from .questions import PeriodError, format_total, total_arguments
+from .questions import FOLLOW_UP, PeriodError, explicit_months, format_total, ground_query, total_arguments
+from .statement_query import StatementQuery
 
 
 TOP_CATEGORY_QUESTION = re.compile(
@@ -143,14 +144,42 @@ def total_route(tool, arguments):
     return RunnableLambda(answer_total)
 
 
+def flexible_route(model, tool, months, fallback):
+    planner = model.with_structured_output(StatementQuery, method="json_schema", include_raw=True)
+
+    async def answer_statement_query(state):
+        question = state["messages"][-1].text.lower()
+        mentioned = explicit_months(question)
+        history = state["messages"][-7:] if FOLLOW_UP.search(question) else state["messages"][-1:]
+        prompt = SystemMessage(content=(
+            f"{QUERY_PROMPT}\nAvailable statement months: {', '.join(months)}."
+            f"\nMonths explicitly named in the latest question: {', '.join(mentioned) or 'none'}."
+        ))
+        planned = await planner.ainvoke([prompt, *history])
+        query = planned["parsed"]
+        if query is None:
+            return await fallback.ainvoke(state)
+        context = " ".join(str(message.text) for message in history if isinstance(message, HumanMessage))
+        arguments = ground_query(query.model_dump(mode="json", exclude_none=True), question, context)
+        result = await call_audit_tool(tool, {"query": arguments})
+        if result.status != "success":
+            return await fallback.ainvoke(state)
+        answer = json.loads(result.text)["answer"]
+        return {"messages": [*state["messages"], result, AIMessage(content=answer)]}
+
+    return RunnableLambda(answer_statement_query)
+
+
 async def ask_statement(statement: Path, question: str | None, *, trace_sample: bool) -> int:
     model = await connect_ollama()
     session_id = str(uuid4())
     messages = []
     async with audit_tools(statement) as (tools, months):
         prompt = f"{AUDIT_PROMPT}\nAvailable statement months: {', '.join(months)}."
-        graph = create_agent(model, tools=tools, system_prompt=prompt)
         tools_by_name = {tool.name: tool for tool in tools}
+        query_tool = tools_by_name["query_statement"]
+        graph = create_agent(model, tools=[tool for tool in tools if tool != query_tool], system_prompt=prompt)
+        general_route = flexible_route(model, query_tool, months, graph)
         category_route = top_category_route(tools_by_name["categorize_csv"])
         if question is None:
             print("Ask about this statement. Enter 0 to go back.")
@@ -180,7 +209,7 @@ async def ask_statement(statement: Path, question: str | None, *, trace_sample: 
                 if question is not None:
                     return 1
                 continue
-            route = graph
+            route = general_route
             if arguments is not None:
                 route = total_route(tools_by_name["monthly_burn"], arguments)
             elif TOP_CATEGORY_QUESTION.fullmatch(normalized):

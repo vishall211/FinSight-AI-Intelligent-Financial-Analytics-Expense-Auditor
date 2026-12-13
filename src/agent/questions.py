@@ -16,10 +16,102 @@ METRICS = {
 }
 TOTAL_PREFIX = r"(?:how much (?:money )?(?:(?:did i|have i|i|was|were) )?|what (?:(?:was|is|were|are) )?(?:(?:my|the) )?)?"
 ISO_DATE = r"[0-9]{4}-[0-9]{2}-[0-9]{2}"
+MONTH_WORD = "|".join(f"{month}|{month[:3]}" for month in MONTHS)
+EXPLICIT_MONTH = re.compile(
+    rf"\b(?:({MONTH_WORD}|sept)\.?\s+([0-9]{{4}})|([0-9]{{4}}-(?:0[1-9]|1[0-2]))(?!-[0-9]))\b"
+)
+FOLLOW_UP = re.compile(r"^(?:and\b|what about\b|how about\b|same\b)|\b(?:those|these|them)\b", re.I)
+FILTER_ALIASES = {
+    "category": {
+        "groceries": ("grocery", "supermarket"),
+        "dining": ("food", "restaurants", "restaurant", "cafés", "coffee"),
+        "transport": ("travel", "commute", "metro", "fuel"),
+        "subscriptions": ("subscription",),
+    },
+    "payment_method": {"bank_transfer": ("bank transfer",), "autopay": ("auto pay",), "card": ("credit card", "debit card")},
+    "transaction_kind": {
+        "internal_transfer": ("transfer", "transfers", "own accounts"),
+        "income": ("salary", "earnings", "earned", "payroll"),
+        "purchase": ("purchases",),
+        "refund": ("refunds", "refunded"),
+        "reversal": ("reversals", "reversed"),
+        "fee": ("fees", "charges"),
+    },
+}
+AMOUNT_BOUND = re.compile(
+    r"\b(at least|at most|more than|less than|above|below|over|under)\s*"
+    r"(?:₹\s*|inr\s+|rs\.?\s+)?([0-9][0-9,]*(?:\.[0-9]{1,2})?)",
+    re.I,
+)
 
 
 class PeriodError(ValueError):
     """The question needs a more specific or valid period."""
+
+
+def explicit_months(question: str) -> list[str]:
+    months = []
+    for match in EXPLICIT_MONTH.finditer(question.casefold()):
+        if match[3]:
+            month = match[3]
+        else:
+            number = next(index for index, name in enumerate(MONTHS, 1) if name.startswith(match[1]))
+            month = f"{match[2]}-{number:02d}"
+        if month not in months:
+            months.append(month)
+    return months
+
+
+def searchable_text(value: str) -> str:
+    return " ".join(re.findall(r"[^\W_]+", value.casefold()))
+
+
+def ground_query(arguments: dict, question: str, context: str) -> dict:
+    """Keep filters tied to words from the question or a real follow-up."""
+    named_months = explicit_months(question)
+    if arguments["operation"] == "compare" and len(named_months) == 2:
+        for name, month in zip(("scope", "comparison"), named_months):
+            period = arguments.setdefault(name, {})
+            period.pop("start_date", None)
+            period.pop("end_date", None)
+            period["month"] = month
+    elif len(named_months) == 1 and not (arguments["scope"].get("start_date") or arguments["scope"].get("end_date")):
+        arguments["scope"]["month"] = named_months[0]
+
+    names = {match.rstrip("s") for match in re.findall(r"\b(credits?|debits?)\b", question)}
+    if len(names) == 1:
+        arguments["metric"] = names.pop() + "s"
+    if arguments["operation"] == "list" and re.search(r"\b(?:largest|biggest|highest|most expensive|top)\b", question):
+        arguments["operation"] = "largest"
+
+    words = f" {searchable_text(context)} "
+    for name in ("scope", "comparison"):
+        scope = arguments.get(name)
+        if scope is None:
+            continue
+        for field in ("category", "merchant", "payment_method", "account", "transaction_kind", "description", "reference"):
+            value = scope.get(field)
+            if not value:
+                continue
+            aliases = FILTER_ALIASES.get(field, {}).get(value.casefold(), ())
+            phrases = [value, *aliases]
+            if not any(f" {searchable_text(phrase)} " in words for phrase in phrases):
+                scope.pop(field)
+        if scope.get("amount"):
+            amount = Decimal(str(scope["amount"]["rupees"]))
+            amounts = [Decimal(match[2].replace(",", "")) for match in AMOUNT_BOUND.finditer(context)]
+            if amount not in amounts:
+                scope.pop("amount")
+
+    bounds = list(AMOUNT_BOUND.finditer(question))
+    if len(bounds) == 1 and arguments["operation"] != "compare":
+        bound = bounds[0]
+        operators = {
+            "at least": "gte", "at most": "lte", "more than": "gt", "less than": "lt",
+            "above": "gt", "below": "lt", "over": "gt", "under": "lt",
+        }
+        arguments["scope"]["amount"] = {"operator": operators[bound[1].casefold()], "rupees": bound[2].replace(",", "")}
+    return arguments
 
 
 def total_arguments(question: str, available_months: list[str]) -> dict[str, str] | None:

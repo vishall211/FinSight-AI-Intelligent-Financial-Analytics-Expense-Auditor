@@ -8,6 +8,7 @@ from mcp.server.fastmcp import FastMCP
 
 from ..audit import build_report, summarize
 from ..transactions import read_statement
+from .statement_query import StatementQuery, query_statement_rows
 
 
 def create_server(statement: Path) -> FastMCP:
@@ -83,6 +84,11 @@ def create_server(statement: Path) -> FastMCP:
             "count": len(groups),
             "groups": groups,
         }
+
+    @server.tool()
+    def query_statement(query: StatementQuery) -> dict:
+        """Calculate a validated query using the selected statement."""
+        return query_statement_rows(transactions, query)
 
     return server
 
