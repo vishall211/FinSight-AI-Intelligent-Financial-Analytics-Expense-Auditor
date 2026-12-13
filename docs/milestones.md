@@ -10,7 +10,7 @@
 ## Milestone 02 · Ask the agent
 
 - Added option 3 to ask about the sample or a personal CSV.
-- Kept one selected CSV for the menu session. Option 3 reuses it or offers a sample or upload choice when no file is selected.
+- Select the sample at launch. Option 2 switches to your CSV, and option 3 uses whichever file is selected.
 - Connected Ollama and LangGraph to three local FastMCP tools for totals, categories, and duplicate checks.
 - Verified that the read-only Filesystem MCP server feeds the audit tools. Checked the November total, category breakdown, and duplicate count against the sample.
 - Ran the November question against Qwen3 4B in Ollama. The agent selected `monthly_burn` and returned ₹3,623.50.

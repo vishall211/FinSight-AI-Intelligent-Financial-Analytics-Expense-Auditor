@@ -32,10 +32,9 @@ def main() -> int:
 
 def show_menu() -> int:
     print("Welcome to FinSight AI")
-    selection = None
+    selection = (SAMPLE_STATEMENT, True)
     while True:
-        filename = selection[0].name if selection else "None"
-        print(f"\nSelected CSV: {filename}")
+        print(f"\nSelected CSV: {selection[0].name}")
         print("1. Use the sample statement\n2. Upload or change CSV\n3. Ask the AI agent\n0. Exit")
         choice = input("Choose an option: ").strip()
         if choice in {"1", "2"}:
@@ -43,11 +42,8 @@ def show_menu() -> int:
             if new_selection is not None:
                 selection = new_selection
         elif choice == "3":
-            if selection is None:
-                selection = choose_statement_for_agent()
-            if selection is not None:
-                statement, is_sample = selection
-                run_agent(statement, trace_sample=is_sample)
+            statement, is_sample = selection
+            run_agent(statement, trace_sample=is_sample)
         elif choice == "0":
             return 0
         else:
@@ -66,20 +62,6 @@ def select_statement(choice: str):
     if run_audit(statement, summary=True) == 0:
         return statement, is_sample
     return None
-
-
-def choose_statement_for_agent():
-    print("\nChoose a CSV for the agent.")
-    while True:
-        choice = input("1. Use the sample  2. Upload a CSV  0. Back: ").strip()
-        if choice == "0":
-            return None
-        if choice in {"1", "2"}:
-            selection = select_statement(choice)
-            if selection is not None:
-                return selection
-        else:
-            print("Enter 1, 2, or 0.")
 
 
 def statement_path(value: str) -> Path:
