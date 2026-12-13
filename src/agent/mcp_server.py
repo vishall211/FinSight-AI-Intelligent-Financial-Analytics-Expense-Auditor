@@ -1,16 +1,18 @@
 import re
 import sys
+from datetime import date
 from pathlib import Path
 from typing import Literal
 
 from mcp.server.fastmcp import FastMCP
 
-from ..audit import build_report
+from ..audit import build_report, summarize
 from ..transactions import read_statement
 
 
 def create_server(statement: Path) -> FastMCP:
-    report = build_report(read_statement(statement))
+    transactions = read_statement(statement)
+    report = build_report(transactions)
     server = FastMCP("FinSight audit", log_level="WARNING")
 
     def select_period(month: str) -> dict:
@@ -21,19 +23,35 @@ def create_server(statement: Path) -> FastMCP:
     @server.tool()
     def monthly_burn(
         month: str = "",
-        metric: Literal["gross_spending", "raw_debits", "raw_credits", "all"] = "gross_spending",
+        metric: Literal["gross_spending", "income", "raw_debits", "raw_credits", "all"] = "gross_spending",
+        start_date: str = "",
+        end_date: str = "",
     ) -> dict:
-        """Get the selected total for a YYYY-MM month or the full statement. Defaults to spending."""
-        fields = ("gross_spending", "raw_debits", "raw_credits") if metric == "all" else (metric,)
-        period = select_period(month)
+        """Get spending, income, or credits for a month, an inclusive YYYY-MM-DD range, or the full statement."""
+        if start_date or end_date:
+            if month or not start_date or not end_date:
+                raise ValueError("Provide a month or both dates for a range.")
+            start, end = date.fromisoformat(start_date), date.fromisoformat(end_date)
+            if start > end:
+                raise ValueError("The start date must be on or before the end date.")
+            matching = [transaction for transaction in transactions if start <= transaction.date <= end]
+            period = summarize(matching) if matching else {}
+        else:
+            period = select_period(month)
+        fields = {
+            "all": ("gross_spending", "raw_debits", "raw_credits"),
+            "income": ("income", "unclassified_credits"),
+        }.get(metric, (metric,))
         return {
             "currency": report["currency"],
             "month": month or None,
+            "start_date": start_date or None,
+            "end_date": end_date or None,
             "period": {field: period[field] for field in fields} if period else None,
             "monthly_breakdown": {
                 name: {field: amounts[field] for field in fields}
                 for name, amounts in report["months"].items()
-            } if not month else None,
+            } if not (month or start_date) else None,
             "available_months": list(report["months"]),
         }
 

@@ -47,6 +47,8 @@ For a quick check, ask **“How much did I spend in November?”** The sample sh
 ./finsight --ask 'How much did I spend in November?'
 ```
 
+You can also ask for income, total credits, or spending between two dates. Date ranges include both ends. Income counts credits marked `income` in the CSV. Refunds and internal transfers are separate, and FinSight points out credits that were left unclassified.
+
 FinSight reads a temporary copy of the selected statement through the read-only Filesystem MCP server. LangGraph calls one or more of three local FastMCP tools for spending totals, category breakdowns, or duplicate checks. The tools return numbers from the Python audit. Ollama uses those results to write the answer. Closing the agent removes the temporary statement copies.
 
 ### Optional Langfuse traces

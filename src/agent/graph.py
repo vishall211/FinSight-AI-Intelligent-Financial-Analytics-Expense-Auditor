@@ -22,6 +22,7 @@ from ollama import AsyncClient, ResponseError
 from ..config import PROJECT_DIR, ollama_settings, run_with_trace
 from ..prompts import AUDIT_PROMPT
 from ..transactions import read_statement
+from .questions import PeriodError, format_total, total_arguments
 
 
 TOP_CATEGORY_QUESTION = re.compile(
@@ -106,12 +107,7 @@ async def audit_tools(statement: Path):
 
 def top_category_route(tool):
     async def answer_top_category(state):
-        result = await tool.ainvoke({
-            "type": "tool_call",
-            "name": tool.name,
-            "args": {},
-            "id": str(uuid4()),
-        })
+        result = await call_audit_tool(tool, {})
         spending = json.loads(result.text)["spending"]["by_category"]
         if spending:
             largest = max(Decimal(amount) for amount in spending.values())
@@ -129,6 +125,24 @@ def top_category_route(tool):
     return RunnableLambda(answer_top_category)
 
 
+async def call_audit_tool(tool, arguments):
+    return await tool.ainvoke({
+        "type": "tool_call",
+        "name": tool.name,
+        "args": arguments,
+        "id": str(uuid4()),
+    })
+
+
+def total_route(tool, arguments):
+    async def answer_total(state):
+        result = await call_audit_tool(tool, arguments)
+        answer = format_total(json.loads(result.text))
+        return {"messages": [*state["messages"], result, AIMessage(content=answer)]}
+
+    return RunnableLambda(answer_total)
+
+
 async def ask_statement(statement: Path, question: str | None, *, trace_sample: bool) -> int:
     model = await connect_ollama()
     session_id = str(uuid4())
@@ -136,8 +150,8 @@ async def ask_statement(statement: Path, question: str | None, *, trace_sample: 
     async with audit_tools(statement) as (tools, months):
         prompt = f"{AUDIT_PROMPT}\nAvailable statement months: {', '.join(months)}."
         graph = create_agent(model, tools=tools, system_prompt=prompt)
-        category_tool = next(tool for tool in tools if tool.name == "categorize_csv")
-        category_route = top_category_route(category_tool)
+        tools_by_name = {tool.name: tool for tool in tools}
+        category_route = top_category_route(tools_by_name["categorize_csv"])
         if question is None:
             print("Ask about this statement. Enter 0 to go back.")
         while True:
@@ -159,7 +173,18 @@ async def ask_statement(statement: Path, question: str | None, *, trace_sample: 
             current_message = HumanMessage(content=model_question)
             inputs = [*messages, current_message]
             normalized = " ".join(current_question.casefold().split()).rstrip("?!.,")
-            route = category_route if TOP_CATEGORY_QUESTION.fullmatch(normalized) else graph
+            try:
+                arguments = total_arguments(normalized, months)
+            except PeriodError as error:
+                print(f"\nFinSight: {error}")
+                if question is not None:
+                    return 1
+                continue
+            route = graph
+            if arguments is not None:
+                route = total_route(tools_by_name["monthly_burn"], arguments)
+            elif TOP_CATEGORY_QUESTION.fullmatch(normalized):
+                route = category_route
             answered = False
             try:
                 with tracing_context(enabled=False):
@@ -181,8 +206,11 @@ async def ask_statement(statement: Path, question: str | None, *, trace_sample: 
                 answer = answer.split("<think>", 1)[0].strip()
                 if tool_results:
                     if not answer or final_message.response_metadata.get("done_reason") == "length":
-                        details = "\n".join(str(message.text) for message in tool_results)
-                        answer = f"Here are the audit results:\n{details}"
+                        answer = "\n".join(
+                            format_total(json.loads(message.text)) if message.name == "monthly_burn"
+                            else str(message.text)
+                            for message in tool_results
+                        )
                     messages.extend([current_message, AIMessage(content=answer)])
                     print(f"\nFinSight: {answer}")
                     used_tools = dict.fromkeys(message.name for message in tool_results)

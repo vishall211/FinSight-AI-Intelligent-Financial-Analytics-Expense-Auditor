@@ -31,7 +31,7 @@ def spending_category(transaction: Transaction) -> str:
 
 
 def summarize(transactions: list[Transaction]) -> dict:
-    amounts = dict.fromkeys(("raw_debits", "raw_credits", "gross_spending"), 0)
+    amounts = dict.fromkeys(("raw_debits", "raw_credits", "gross_spending", "income", "unclassified_credits"), 0)
     categories = Counter()
     merchants = Counter()
     payment_methods = Counter()
@@ -40,6 +40,10 @@ def summarize(transactions: list[Transaction]) -> dict:
         amount = transaction.amount_paise
         if transaction.direction == "credit":
             amounts["raw_credits"] += amount
+            if transaction.kind == "income":
+                amounts["income"] += amount
+            elif transaction.kind in {"", "other"}:
+                amounts["unclassified_credits"] += amount
             continue
         amounts["raw_debits"] += amount
         if transaction.kind == "internal_transfer":
