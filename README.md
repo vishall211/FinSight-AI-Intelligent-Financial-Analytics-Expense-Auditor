@@ -19,24 +19,28 @@ FinSight reads bank and UPI transaction CSV files. It totals spending, highlight
 
 ## Install and run
 
-### First-time setup on macOS
+### macOS
 
-Open Terminal in the project folder and run these commands once:
+Open Terminal in the project folder and run these setup commands once:
 
 ```sh
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+.venv/bin/python -m pip install -r requirements.txt
 npm ci
 ollama pull qwen3:4b
 ```
 
-Keep Ollama running when you want to use the AI agent. After setup, you can start FinSight by double-clicking the `finsight` file in Finder. If macOS asks what to use to open it, choose **Terminal**. The menu opens in Terminal.
+Start the menu:
 
-You can also start it from Terminal with `./finsight`.
+```sh
+./finsight
+```
+
+You can also double-click `finsight` in Finder. If macOS asks which app to use, choose **Terminal**. Keep Ollama running when you use the AI agent.
 
 ### Windows
 
-First-time setup:
+Open PowerShell in the project folder and run these setup commands once:
 
 ```powershell
 py -3 -m venv .venv
@@ -45,10 +49,42 @@ npm ci
 ollama pull qwen3:4b
 ```
 
-Then start FinSight from PowerShell:
+Start the menu:
 
 ```powershell
 .\.venv\Scripts\python.exe -m src.app
+```
+
+Keep Ollama running when you use the AI agent.
+
+### Run a specific CSV or ask a question
+
+On macOS:
+
+```sh
+./finsight "path/to/transactions.csv"
+./finsight --ask 'How much did I spend in November?'
+```
+
+On Windows, replace the example path and question as needed:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.app "path\to\transactions.csv"
+.\.venv\Scripts\python.exe -m src.app --ask "How much did I spend in November?"
+```
+
+After pulling updates that change `requirements.txt`, refresh the Python environment.
+
+On macOS:
+
+```sh
+.venv/bin/python -m pip install -r requirements.txt
+```
+
+On Windows:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
 The menu lets you:
@@ -59,18 +95,6 @@ The menu lets you:
 - Exit the program.
 
 The sample audit should show **₹9,597.25 gross spending** and **one possible duplicate group**.
-
-To ask a question directly, use:
-
-```sh
-./finsight --ask 'How much did I spend in November?'
-```
-
-On Windows:
-
-```powershell
-.\.venv\Scripts\python.exe -m src.app --ask "How much did I spend in November?"
-```
 
 For the sample statement, the answer is **₹3,623.50**. FinSight also shows which tool it used.
 
