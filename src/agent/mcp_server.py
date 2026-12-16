@@ -6,7 +6,12 @@ from typing import Literal
 
 from mcp.server.fastmcp import FastMCP
 
-from ..audit import build_report, summarize
+from ..audit import (
+    build_report,
+    inferred_category_note,
+    summarize,
+    uncategorized_spending_note,
+)
 from ..transactions import read_statement
 from .statement_query import StatementQuery, query_statement_rows
 
@@ -60,6 +65,10 @@ def create_server(statement: Path) -> FastMCP:
     def categorize_csv(month: str = "") -> dict:
         """Get exact debit spending by category, merchant, and payment method for a YYYY-MM month or all months."""
         period = select_period(month)
+        selected_transactions = [
+            row for row in transactions
+            if not month or row.date.strftime("%Y-%m") == month
+        ]
         return {
             "currency": report["currency"],
             "month": month or None,
@@ -67,6 +76,12 @@ def create_server(statement: Path) -> FastMCP:
             "spending": {
                 key: period[key] for key in ("by_category", "by_merchant", "by_payment_method")
             } if period else None,
+            "category_notes": [
+                note for note in (
+                    inferred_category_note(selected_transactions),
+                    uncategorized_spending_note(selected_transactions),
+                ) if note
+            ],
         }
 
     @server.tool()

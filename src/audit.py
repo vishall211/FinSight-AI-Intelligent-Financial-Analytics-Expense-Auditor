@@ -13,6 +13,15 @@ CATEGORY_RULES = {
     "Utilities": r"electricity|water bill|broadband|internet bill",
     "Shopping": r"books?|clothing|electronics",
 }
+INCOME_KINDS = {
+    "income", "salary", "wage", "wages", "payroll", "interest", "interest income",
+    "dividend", "dividend income", "bonus", "commission",
+}
+KNOWN_CREDIT_KINDS = INCOME_KINDS | {"refund", "reversal", "internal_transfer", "fee", "purchase"}
+
+
+def is_income_kind(kind: str) -> bool:
+    return kind.casefold().strip() in INCOME_KINDS
 
 
 def format_amount(paise: int) -> str:
@@ -21,6 +30,8 @@ def format_amount(paise: int) -> str:
 
 
 def spending_category(transaction: Transaction) -> str:
+    if transaction.category:
+        return transaction.category
     if transaction.kind == "fee":
         return "Fees"
     for label in (transaction.merchant, transaction.description):
@@ -28,6 +39,43 @@ def spending_category(transaction: Transaction) -> str:
             if re.search(rf"\b(?:{terms})\b", label, re.IGNORECASE):
                 return category
     return "Uncategorized"
+
+
+def inferred_category_note(transactions: list[Transaction]) -> str | None:
+    inferred = [
+        row for row in transactions
+        if row.direction == "debit" and row.kind != "internal_transfer"
+        and not row.category and spending_category(row) != "Uncategorized"
+    ]
+    if not inferred:
+        return None
+    totals = Counter()
+    for row in inferred:
+        totals[spending_category(row)] += row.amount_paise
+    labels = ", ".join(
+        f"{label} ₹{format_amount(amount)}"
+        for label, amount in sorted(totals.items(), key=lambda item: item[0].casefold())
+    )
+    amount = format_amount(sum(row.amount_paise for row in inferred))
+    return (
+        f"Category labels were inferred from merchant or description text for {len(inferred)} debit(s) "
+        f"totaling ₹{amount} ({labels}). Verify these labels before relying on category results."
+    )
+
+
+def uncategorized_spending_note(transactions: list[Transaction]) -> str | None:
+    uncategorized = [
+        row for row in transactions
+        if row.direction == "debit" and row.kind != "internal_transfer"
+        and spending_category(row) == "Uncategorized"
+    ]
+    if not uncategorized:
+        return None
+    amount = format_amount(sum(row.amount_paise for row in uncategorized))
+    return (
+        f"{len(uncategorized)} debit(s) totaling ₹{amount} remain Uncategorized and are not assigned "
+        "to a known category."
+    )
 
 
 def summarize(transactions: list[Transaction]) -> dict:
@@ -40,9 +88,9 @@ def summarize(transactions: list[Transaction]) -> dict:
         amount = transaction.amount_paise
         if transaction.direction == "credit":
             amounts["raw_credits"] += amount
-            if transaction.kind == "income":
+            if is_income_kind(transaction.kind):
                 amounts["income"] += amount
-            elif transaction.kind in {"", "other"}:
+            elif transaction.kind not in KNOWN_CREDIT_KINDS:
                 amounts["unclassified_credits"] += amount
             continue
         amounts["raw_debits"] += amount

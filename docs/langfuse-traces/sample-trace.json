@@ -1,0 +1,48 @@
+{
+  "project": "My Project",
+  "source": "Langfuse Cloud UI, verified 2026-12-17",
+  "trace_id": "b5d321265b01ed94ad8595d770748b26",
+  "session_id": "f69e1407-58a6-4011-9b0c-1c75985beed9",
+  "trace_name": "finsight-audit",
+  "timestamp_utc": "2026-12-16T19:29:52.912Z",
+  "latency_seconds": 0.01,
+  "tags": [
+    "finsight",
+    "sample"
+  ],
+  "metadata": {
+    "statement": "synthetic_sample"
+  },
+  "spans": [
+    {
+      "name": "answer_total",
+      "kind": "chain",
+      "input": "How much did I spend in November?",
+      "output": "Gross spending in November 2026: ₹3,623.50."
+    },
+    {
+      "name": "monthly_burn",
+      "kind": "tool",
+      "status": "success",
+      "input": {
+        "metric": "gross_spending",
+        "month": "2026-11"
+      },
+      "output": {
+        "currency": "INR",
+        "month": "2026-11",
+        "period": {
+          "gross_spending": "3623.50"
+        },
+        "available_months": [
+          "2026-09",
+          "2026-10",
+          "2026-11"
+        ]
+      }
+    }
+  ],
+  "model_generation_spans": 0,
+  "token_usage": null,
+  "note": "This question used FinSight's direct totals route, so the trace contains the answer chain and tool call but no model generation or token usage."
+}

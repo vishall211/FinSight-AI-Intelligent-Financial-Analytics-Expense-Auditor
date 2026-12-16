@@ -1,0 +1,41 @@
+{
+  "project": "My Project",
+  "source": "Langfuse Cloud UI, verified 2026-12-17",
+  "trace_id": "740bfb2dc8d2919cba1fd773b49124f7",
+  "session_id": "00029d3f-49af-458b-a37d-7fd01377c477",
+  "trace_name": "finsight-audit",
+  "timestamp_utc": "2026-12-16T19:33:53.395Z",
+  "latency_seconds": 26.93,
+  "tags": [
+    "finsight",
+    "sample"
+  ],
+  "metadata": {
+    "statement": "synthetic_sample"
+  },
+  "question": "How much did I spend at Fresh Basket by UPI for Groceries in November 2026?",
+  "model": {
+    "name": "qwen3:4b",
+    "input_tokens": 1188,
+    "output_tokens": 82,
+    "total_tokens": 1270,
+    "time_to_first_token_seconds": 14.91,
+    "cost": null
+  },
+  "tool": {
+    "name": "query_statement",
+    "status": "success",
+    "operation": "total",
+    "metric": "spending",
+    "filters": {
+      "month": "2026-11",
+      "merchant": "Fresh Basket",
+      "payment_method": "upi",
+      "category": "Groceries"
+    },
+    "matching_transactions": 1,
+    "total_paise": 160000
+  },
+  "answer": "Gross spending (month: 2026-11, category: Groceries, merchant: Fresh Basket, payment method: upi): ₹1,600.00. Category labels were inferred from merchant or description text for 1 debit(s) totaling ₹1600.00 (Groceries ₹1600.00). Verify these labels before relying on category results.",
+  "note": "This trace includes model-based query planning and the successful deterministic tool result. The category label was inferred from transaction text and was disclosed as uncertain in the answer."
+}

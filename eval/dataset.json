@@ -1,0 +1,187 @@
+{
+  "name": "FinSight sample statement checks",
+  "statement": "../data/sample_transactions.csv",
+  "description": "Curated deterministic checks for the bundled synthetic statement. Amounts are stored in paise to avoid rounding differences.",
+  "cases": [
+    {
+      "id": "whole_statement_spending",
+      "question": "How much did I spend in total?",
+      "query": {
+        "operation": "total",
+        "metric": "spending"
+      },
+      "expected": {
+        "total_paise": 959725,
+        "count": 16
+      }
+    },
+    {
+      "id": "november_spending",
+      "question": "How much did I spend in November?",
+      "query": {
+        "operation": "total",
+        "metric": "spending",
+        "scope": {
+          "month": "2026-11"
+        }
+      },
+      "expected": {
+        "total_paise": 362350,
+        "count": 5
+      }
+    },
+    {
+      "id": "november_income",
+      "question": "How much income was recorded in November?",
+      "query": {
+        "operation": "total",
+        "metric": "income",
+        "scope": {
+          "month": "2026-11"
+        }
+      },
+      "expected": {
+        "total_paise": 5000000,
+        "count": 1
+      }
+    },
+    {
+      "id": "all_credits",
+      "question": "How much money came in?",
+      "query": {
+        "operation": "total",
+        "metric": "credits"
+      },
+      "expected": {
+        "total_paise": 15220000,
+        "count": 5
+      }
+    },
+    {
+      "id": "refund_count",
+      "question": "How many refunds are recorded?",
+      "query": {
+        "operation": "count",
+        "metric": "refunds"
+      },
+      "expected": {
+        "count": 1
+      }
+    },
+    {
+      "id": "november_net_spending",
+      "question": "What was my net spending after refunds in November?",
+      "query": {
+        "operation": "total",
+        "metric": "net_spending",
+        "scope": {
+          "month": "2026-11"
+        }
+      },
+      "expected": {
+        "total_paise": 342350,
+        "count": 6
+      }
+    },
+    {
+      "id": "groceries_total",
+      "question": "What is my grocery spending?",
+      "query": {
+        "operation": "total",
+        "metric": "spending",
+        "scope": {
+          "category": "Groceries"
+        }
+      },
+      "expected": {
+        "total_paise": 341625,
+        "count": 3
+      }
+    },
+    {
+      "id": "fresh_basket_total",
+      "question": "How much did I spend at Fresh Basket?",
+      "query": {
+        "operation": "total",
+        "metric": "spending",
+        "scope": {
+          "merchant": "Fresh Basket"
+        }
+      },
+      "expected": {
+        "total_paise": 439125,
+        "count": 3
+      }
+    },
+    {
+      "id": "november_spending_count",
+      "question": "How many spending transactions were there in November?",
+      "query": {
+        "operation": "count",
+        "metric": "spending",
+        "scope": {
+          "month": "2026-11"
+        }
+      },
+      "expected": {
+        "count": 5
+      }
+    },
+    {
+      "id": "duplicate_groups",
+      "question": "How many possible duplicate groups are in the statement?",
+      "query": {
+        "operation": "duplicates",
+        "metric": "spending"
+      },
+      "expected": {
+        "answer_contains": "1 possible duplicate groups"
+      }
+    },
+    {
+      "id": "monthly_spending",
+      "question": "Show spending by month.",
+      "query": {
+        "operation": "breakdown",
+        "metric": "spending",
+        "group_by": "month",
+        "include_all_groups": true
+      },
+      "expected": {
+        "groups": [
+          {
+            "label": "2026-11",
+            "amount_paise": 362350
+          },
+          {
+            "label": "2026-09",
+            "amount_paise": 299850
+          },
+          {
+            "label": "2026-10",
+            "amount_paise": 297525
+          }
+        ]
+      }
+    },
+    {
+      "id": "highest_spending_day",
+      "question": "Which day had the highest spending?",
+      "query": {
+        "operation": "breakdown",
+        "metric": "spending",
+        "group_by": "date",
+        "rank_direction": "highest",
+        "limit": 1
+      },
+      "expected": {
+        "groups": [
+          {
+            "label": "2026-11-04",
+            "amount_paise": 160000
+          }
+        ]
+      }
+    }
+  ]
+}

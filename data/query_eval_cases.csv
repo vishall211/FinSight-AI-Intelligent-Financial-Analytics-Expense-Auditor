@@ -1,0 +1,45 @@
+question,operation,metric,scope_json,comparison_json,group_by,rank_direction,limit
+How much did I spend at Market One in January 2024?,total,spending,"{""month"":""2024-01"",""merchant"":""Market One""}",,category,highest,5
+What were my grocery expenses in January 2024?,total,spending,"{""month"":""2024-01"",""category"":""Groceries""}",,category,highest,5
+What is the average debit amount per transaction?,average,debits,{},,category,highest,5
+How many refunds are in the statement?,count,refunds,{},,category,highest,5
+Show three largest debit transactions at Cinema House,largest,debits,"{""merchant"":""Cinema House""}",,category,highest,3
+Break down my spending by payment method,breakdown,spending,{},,payment_method,none,5
+Compare grocery spending in January and February 2024,compare,spending,"{""month"":""2024-01"",""category"":""Groceries""}","{""month"":""2024-02""}",category,highest,5
+Compare net spending after refunds in January and February 2024,compare,net_spending,"{""month"":""2024-01""}","{""month"":""2024-02""}",category,highest,5
+How much income was recorded in February 2024?,total,income,"{""month"":""2024-02""}",,category,highest,5
+List recent incoming credit transactions,list,credits,{},,category,highest,5
+What was my highest-spending weekday?,breakdown,spending,{},,weekday,highest,1
+What is the largest refund?,largest,refunds,{},,category,highest,1
+How much did I spend at an unlisted merchant?,clarify,spending,{},,category,highest,5
+How much did I spend by ACH for installment payments?,total,spending,"{""payment_method"":""ach"",""transaction_kind"":""installment payment""}",,category,highest,5
+What was the weather in November?,unsupported,spending,{},,category,highest,5
+What is the current balance of my savings account?,unsupported,spending,{},,category,highest,5
+What is my net worth?,unsupported,spending,{},,category,highest,5
+How much tax do I owe?,unsupported,spending,{},,category,highest,5
+What are my investments worth?,unsupported,spending,{},,category,highest,5
+How much will I spend next month?,unsupported,spending,{},,category,highest,5
+Can I afford a new car?,unsupported,spending,{},,category,highest,5
+How much did I spend in the Rent category?,clarify,spending,{},,category,highest,5
+How much did I spend by crypto?,clarify,spending,{},,category,highest,5
+Show spending grouped by both merchant and category,clarify,spending,{},,category,highest,5
+Where did most of my money go?,breakdown,spending,{},,category,highest,1
+What was my biggest expense bucket?,breakdown,spending,{},,category,highest,1
+Which month was my priciest?,breakdown,spending,{},,month,highest,1
+What was the least expensive day?,breakdown,spending,{},,date,lowest,1
+Show the weekly expense pattern for 2024.,breakdown,spending,"{""start_date"":""2024-01-01"",""end_date"":""2024-12-31""}",,week,none,all
+How many payments went out in September 2024?,count,debits,"{""month"":""2024-09""}",,category,highest,5
+How much cash came in during September 2024?,total,credits,"{""month"":""2024-09""}",,category,highest,5
+What is the average purchase amount for Groceries?,average,spending,"{""category"":""Groceries""}",,category,highest,5
+Compare my outgoings in September and November 2024.,compare,debits,"{""month"":""2024-09""}","{""month"":""2024-11""}",category,highest,5
+List charges over ₹400 paid by card.,list,spending,"{""amount"":{""operator"":""gt"",""rupees"":""400""},""payment_method"":""card""}",,category,highest,5
+Did I spend on Rent?,clarify,spending,{},,category,highest,5
+How many records are in the file?,count,transactions,{},,category,highest,5
+Which merchants had the highest debit spending by card in March 2024?,breakdown,debits,"{""month"":""2024-03"",""payment_method"":""card""}",,merchant,highest,5
+Show the top three categories for cash spending over ₹100 in April 2024.,breakdown,spending,"{""month"":""2024-04"",""payment_method"":""cash"",""amount"":{""operator"":""gt"",""rupees"":""100""}}",,category,highest,3
+Which weekday had the highest debit total from 2024-03-01 through 2024-03-31 by UPI?,breakdown,debits,"{""start_date"":""2024-03-01"",""end_date"":""2024-03-31"",""payment_method"":""upi""}",,weekday,highest,1
+Rank the top two merchants by debit spending in Groceries during June 2024.,breakdown,debits,"{""month"":""2024-06"",""category"":""Groceries""}",,merchant,highest,2
+How much did I spend on Groceries and Entertainment in January 2024?,clarify,spending,{},,category,highest,5
+How much did I spend at Market One and Transit Co?,clarify,spending,{},,category,highest,5
+How much did I spend using upi and card in January 2024?,clarify,spending,{},,category,highest,5
+Compare spending on Groceries and Entertainment.,compare,spending,"{""category"":""Groceries""}","{""category"":""Entertainment""}",category,highest,5

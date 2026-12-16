@@ -94,7 +94,10 @@ def run_agent(statement: Path, question=None, *, trace_sample: bool = False) -> 
         print(f"Could not run the agent. {error}", file=sys.stderr)
         return 1
     except ExceptionGroup as error:
-        print(f"Could not connect to MCP. {error.exceptions[0]}", file=sys.stderr)
+        cause = error
+        while isinstance(cause, BaseExceptionGroup) and cause.exceptions:
+            cause = cause.exceptions[0]
+        print(f"Agent request failed: {type(cause).__name__}: {cause}", file=sys.stderr)
         return 1
 
 

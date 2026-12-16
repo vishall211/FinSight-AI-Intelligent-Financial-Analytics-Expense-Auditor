@@ -11,24 +11,28 @@ date,description,amount,type
 
 Copy optional values from your statement when available. The transaction reference is the most useful extra field for spotting repeats. Time and account labels add context when comparing similar payments. Use `transaction_kind` to identify refunds and transfers between your own accounts.
 
+FinSight accepts common bank export headers such as `Transaction Date`, `Narration`, `Reference Number`, `Debit`, and `Credit`. It supports common unambiguous date formats. For unusual exports, rename the headers to the template and check the date format before uploading. If a row has both debit and credit values, or a format cannot be interpreted safely, FinSight stops and reports the row instead of guessing.
+
 ## Columns
 
 | Column | Required value? | What to enter |
 | --- | --- | --- |
-| `date` | Yes | Transaction date in `YYYY-MM-DD` format, for example `2026-11-20`. |
-| `description` | Yes | The bank narration or a short description, such as `Book Lane purchase`. FinSight uses it to categorize spending. |
-| `amount` | Yes | A positive INR amount with up to two decimal places, such as `799.00`. Leave out currency symbols and thousands separators. |
-| `type` | Yes | Use `debit` for money out or `credit` for money in, including refunds. |
+| `date` | Yes | Transaction date. Use `YYYY-MM-DD` for consistent results; common day-first or month-first formats may be accepted, but ambiguous dates should be converted before upload. |
+| `description` | Yes | The bank narration or a short description, such as `Book Lane purchase`. FinSight uses it to infer a spending category when no category is supplied. |
+| `amount` | Yes | A positive INR amount with up to two decimal places, such as `799.00`. Leave out currency symbols and thousands separators. Separate `debit` and `credit` columns are also accepted when exactly one side has a nonzero amount. |
+| `type` | Yes, unless using `signed_amount` | Use `debit` for money out or `credit` for money in, including refunds. Common `DR`/`CR` values are accepted. |
+| `signed_amount` | Alternative to `amount` + `type` | Use a signed INR amount: negative for money out and positive for money in. FinSight takes the direction from the sign and stores the absolute amount. Rename your source column to `signed_amount` if its export uses this convention. |
 | `reference` | No | The bank or UPI transaction reference. Keep it as text so leading zeros stay intact. Leave the cell blank if the statement has no reference. |
 | `transaction_time` | No | Local statement time in 24-hour `HH:MM:SS` format. It helps distinguish two otherwise similar purchases on the same day. |
 | `merchant` | No | Merchant name if the export provides it. It makes category and merchant summaries easier when the description is noisy. |
-| `payment_method` | No | How the payment was made. Use `upi`, `card`, `bank_transfer`, `autopay`, `cash`, `cheque`, or `other`. |
+| `category` | No | Your category for the transaction, such as `Entertainment` or `Groceries`. A supplied category takes priority over FinSight's description-based guess. Use consistent labels across rows. |
+| `payment_method` | No | How the payment was made. Keep the value from your statement, such as `upi`, `card`, `cash`, or `ACH`. Use consistent labels across rows. |
 | `account_label` | No | A nickname like `Main` or `Savings`. Use a consistent label on every row if you combine exports from multiple accounts. |
 | `currency` | No | Use `INR` for rupees. A blank value means INR. Version 1 supports INR statements. |
-| `transaction_kind` | No | Use `purchase`, `income`, `refund`, `reversal`, `internal_transfer`, `fee`, or `other`. Use `internal_transfer` for moves between your own accounts. |
+| `transaction_kind` | No | Use a consistent label when known, such as `purchase`, `income`, `salary`, `refund`, `reversal`, `internal_transfer`, or `fee`. Common earning labels like `salary`, `payroll`, and `dividend` count as income. Use `internal_transfer` for moves between your own accounts. FinSight preserves unfamiliar labels and flags credits with those labels as uncertain. |
 | `related_reference` | No | The original purchase reference on a refund or reversal, if your statement gives it. The refund or reversal keeps its own `reference`. |
 
-Save the file as a comma-separated UTF-8 CSV. The first four headers are enough for a basic statement. Leave optional fields blank or omit their columns when the export lacks them. If the bank exports separate debit and credit columns, copy the amount from the filled column and use its name as the transaction type. FinSight assigns spending categories during the audit. Use account nicknames and leave account numbers, card numbers, and UPI IDs out of the file.
+Save the file as a comma-separated UTF-8 CSV. The first four fields are enough for a basic statement. Leave optional fields blank or omit their columns when the export lacks them. FinSight uses a supplied category when available; otherwise it infers a category from transaction details, which may be uncertain. Check `Uncategorized` and inferred categories before relying on a category comparison. Use account nicknames and leave account numbers, card numbers, and UPI IDs out of the file.
 
 ## What the sample covers
 

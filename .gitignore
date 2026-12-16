@@ -229,4 +229,5 @@ node_modules/
 *.[cC][sS][vV]
 !data/sample_transactions.csv
 !data/transaction_template.csv
+!data/query_eval_cases.csv
 reports/
