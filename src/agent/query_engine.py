@@ -284,10 +284,7 @@ def unclassified_category_note(
     )
 
 
-def classification_note(
-    transactions: list[Transaction], metric: str, scope: StatementScope
-) -> str | None:
-    rows = selected_rows(transactions, "transactions", scope)
+def classification_note(rows: list[Transaction], metric: str) -> str | None:
     if metric == "spending":
         untyped = [row for row in rows if row.direction == "debit" and not row.kind]
         if untyped:
@@ -398,13 +395,12 @@ def query_statement_rows(transactions: list[Transaction], query: StatementQuery)
                           "breakdowns, or matching transactions."}
 
     metric = "spending" if operation == "duplicates" else query.metric
-    rows = selected_rows(transactions, metric, query.scope)
+    scoped_rows = selected_rows(transactions, "transactions", query.scope)
+    rows = [row for row in scoped_rows if matches_metric(row, metric)]
     total = metric_total(rows, query.metric)
     scope = scope_label(query.scope)
     label = METRIC_LABELS[metric]
-    classification = None if operation == "duplicates" else classification_note(
-        transactions, metric, query.scope
-    )
+    classification = None if operation == "duplicates" else classification_note(scoped_rows, metric)
 
     if operation == "compare":
         overrides = query.comparison.model_dump(exclude_unset=True)
@@ -412,7 +408,8 @@ def query_statement_rows(transactions: list[Transaction], query: StatementQuery)
         if {"month", "start_date", "end_date"} & overrides.keys():
             first.update(month=None, start_date=None, end_date=None)
         other_scope = StatementScope.model_validate({**first, **overrides})
-        other = selected_rows(transactions, metric, other_scope)
+        other_scope_rows = selected_rows(transactions, "transactions", other_scope)
+        other = [row for row in other_scope_rows if matches_metric(row, metric)]
         other_total = metric_total(other, query.metric)
         comparison = scope_label(other_scope)
         category_notes = []
@@ -431,7 +428,7 @@ def query_statement_rows(transactions: list[Transaction], query: StatementQuery)
             return add_answer_notes(
                 {"answer": f"{note} I couldn’t compare the two selections."},
                 classification,
-                classification_note(transactions, metric, other_scope),
+                classification_note(other_scope_rows, metric),
                 *category_notes,
             )
         difference = abs(total - other_total)
@@ -441,7 +438,7 @@ def query_statement_rows(transactions: list[Transaction], query: StatementQuery)
             "answer": f"{label}: {rupees(total)} for {scope} vs {rupees(other_total)} for {comparison}. "
                       f"{change}",
             "amount_paise": total, "comparison_amount_paise": other_total,
-        }, classification, classification_note(transactions, metric, other_scope), *category_notes)
+        }, classification, classification_note(other_scope_rows, metric), *category_notes)
     if operation == "count":
         answer = f"{len(rows)} matching transactions ({scope}, {label.lower()})."
         if not rows:
@@ -503,8 +500,18 @@ def query_statement_rows(transactions: list[Transaction], query: StatementQuery)
             f"- {row.date}: {display_text(row.description)} · {rupees(row.amount_paise)} {row.direction} (line {row.line})"
             for row in rows[:query.limit]
         ]
+    if operation == "duplicates":
+        duplicate_lines = {line for group in groups for line in group["lines"]}
+        result = {
+            "answer": "\n".join([heading, *lines]),
+            "count": len(groups),
+            "duplicate_transaction_count": len(duplicate_lines),
+            "extra_duplicate_count": sum(max(0, len(group["lines"]) - 1) for group in groups),
+        }
+    else:
+        result = {"answer": "\n".join([heading, *lines])}
     return add_answer_notes(
-        {"answer": "\n".join([heading, *lines])},
+        result,
         classification,
         *category_result_notes(query, rows),
     )

@@ -9,10 +9,11 @@ Let the user ask questions about the statement they selected.
 ## How it works
 
 - Ollama runs Qwen3 4B on the user's computer and helps interpret the question.
-- LangGraph manages the agent steps.
+- LangGraph runs the ReAct tool loop with three tools: `monthly_burn`, `categorize_csv`, and `find_duplicates`.
+- Pandas calculates monthly and category summaries and selects rows for duplicate checks.
 - A read-only Filesystem MCP server reads a temporary copy of the CSV.
-- Four local FastMCP tools provide the audit and query functions.
-- Python calculates answers from the matching statement rows.
+- The local FastMCP server also registers `query_statement` for a separate structured query path with detailed filters.
+- Python checks that query plan against the question and available statement values.
 - The agent can ask for clarification or explain when the statement lacks the needed information.
 - Optional Langfuse tracing is enabled only for the bundled synthetic statement.
 

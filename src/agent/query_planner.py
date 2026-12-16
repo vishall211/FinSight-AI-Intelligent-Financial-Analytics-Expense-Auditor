@@ -1,4 +1,5 @@
 import re
+from functools import lru_cache
 from datetime import date
 from decimal import Decimal
 from difflib import get_close_matches
@@ -349,6 +350,20 @@ def ambiguous_observed_filter(question: str, available_values) -> str | None:
     return None
 
 
+@lru_cache(maxsize=128)
+def _observed_value_trie(labels: tuple[str, ...]) -> dict:
+    root = {}
+    for label in labels:
+        words = tuple(re.findall(r"\w+", searchable_text(label)))
+        if not words:
+            continue
+        node = root
+        for word in words:
+            node = node.setdefault(word, {})
+        node.setdefault(None, []).append(label)
+    return root
+
+
 def multiple_observed_filter_values(question: str, available_values, arguments: dict) -> str | None:
     """Ask before silently filtering on only one of several named values."""
     field_names = {
@@ -361,16 +376,24 @@ def multiple_observed_filter_values(question: str, available_values, arguments: 
     }
     normalized_question = searchable_text(question)
     connectors = {"and", "or", "versus", "vs", "compared with", "compared to"}
+    question_words = list(re.finditer(r"\w+", normalized_question))
+    words = [match.group() for match in question_words]
     for field, field_name in field_names.items():
+        labels = tuple(sorted({str(value) for value in available_values.get(field, ())}))
+        trie = _observed_value_trie(labels)
         matches = []
-        for value in available_values.get(field, ()):
-            label = str(value)
-            normalized_label = searchable_text(label)
-            if not normalized_label:
-                continue
-            pattern = rf"(?<!\w){re.escape(normalized_label)}(?!\w)"
-            for found in re.finditer(pattern, normalized_question):
-                matches.append((found.start(), found.end(), label))
+        for start, word in enumerate(words):
+            node = trie
+            end = start
+            while end < len(words) and words[end] in node:
+                node = node[words[end]]
+                end += 1
+                for label in node.get(None, ()):
+                    matches.append((
+                        question_words[start].start(),
+                        question_words[end - 1].end(),
+                        label,
+                    ))
         matches.sort(key=lambda match: (match[0], -(match[1] - match[0])))
         distinct = []
         for match in matches:

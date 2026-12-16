@@ -135,7 +135,9 @@
         "metric": "spending"
       },
       "expected": {
-        "answer_contains": "1 possible duplicate groups"
+        "count": 1,
+        "duplicate_transaction_count": 2,
+        "extra_duplicate_count": 1
       }
     },
     {

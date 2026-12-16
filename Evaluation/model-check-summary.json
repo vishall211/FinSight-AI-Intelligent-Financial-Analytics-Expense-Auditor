@@ -1,0 +1,11 @@
+{
+  "statement": "../Dataset/sample_transactions.csv",
+  "model": "qwen3:4b",
+  "cases_file": "labeled_questions.csv",
+  "cases": 44,
+  "passed": 44,
+  "failed": 0,
+  "checked_on": "2026-12-17",
+  "command": "python Evaluation/run_query_checks.py --cases Evaluation/labeled_questions.csv",
+  "scope_note": "This run checks the saved question phrasings against the bundled synthetic statement. It does not prove accuracy for every question or dataset."
+}

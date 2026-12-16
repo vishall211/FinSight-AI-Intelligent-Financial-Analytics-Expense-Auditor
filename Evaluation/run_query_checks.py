@@ -1217,6 +1217,20 @@ def check_all_filter_combinations(rows) -> list[Result]:
     step = max(1, (len(source_examples) + 23) // 24)
     examples = source_examples[::step][:24]
     matrix_rows = examples
+    row_labels = {
+        id(row): {
+            "category": spending_category(row),
+            "merchant": row.merchant or row.description,
+            "payment_method": row.payment_method,
+            "account": row.account_label,
+            "transaction_kind": row.kind,
+            "description": row.description,
+            "reference": row.reference,
+            "month": row.date.strftime("%Y-%m"),
+            "date": row.date.isoformat(),
+        }
+        for row in matrix_rows
+    }
 
     metrics = {
         "spending": lambda row: row.direction == "debit" and row.kind != "internal_transfer",
@@ -1270,17 +1284,7 @@ def check_all_filter_combinations(rows) -> list[Result]:
             def matching_rows(amount_filter=None, amount_range=None):
                 selected = []
                 for row in matrix_rows:
-                    row_values = {
-                        "category": spending_category(row),
-                        "merchant": row.merchant or row.description,
-                        "payment_method": row.payment_method,
-                        "account": row.account_label,
-                        "transaction_kind": row.kind,
-                        "description": row.description,
-                        "reference": row.reference,
-                        "month": row.date.strftime("%Y-%m"),
-                        "date": row.date.isoformat(),
-                    }
+                    row_values = row_labels[id(row)]
                     matches = True
                     for field in selected_fields:
                         expected = values[field]
@@ -2420,6 +2424,19 @@ def generated_model_cases(rows, seed: int = 4172026, count: int = 48) -> list[di
             "comparison_json": "", "group_by": "category", "rank_direction": "highest", "limit": "5",
         },
     ]
+    if count >= 48 and merchants:
+        merchant = rng.choice(merchants)
+        month = rng.choice(months)
+        mandatory_cases.append({
+            "question": f"List transactions at {merchant} during {month_names[month]}.",
+            "operation": "list",
+            "metric": "transactions",
+            "scope_json": json.dumps({"merchant": merchant, "month": month}),
+            "comparison_json": "",
+            "group_by": "category",
+            "rank_direction": "highest",
+            "limit": "5",
+        })
     multi_value_templates = {
         "category": "How much did I spend on {first} or {second}?",
         "merchant": "How much did I spend at {first} or {second}?",

@@ -38,6 +38,8 @@ Check the saved natural-language examples with the local Ollama model:
 .venv/bin/python Evaluation/run_query_checks.py --cases Evaluation/labeled_questions.csv
 ```
 
+The latest saved-case run passed 44/44 questions with Qwen3 4B. Its summary is in [model-check-summary.json](../Evaluation/model-check-summary.json). This finite set is a regression check, not a guarantee for every question or dataset.
+
 For more options, run:
 
 ```sh

@@ -6,10 +6,10 @@ FinSight reads bank and UPI transaction CSV files. It totals spending, highlight
 
 - **Track:** Agent
 - **Project:** UPI and bank statement expense auditor
-- **Agent flow:** LangGraph with ReAct-style tool use
+- **Agent flow:** LangGraph ReAct tool loop
 - **Local model:** Qwen3 4B through Ollama
 - **Model context:** 8,192 tokens
-- **Audit tools:** Four local tools
+- **Agent tools:** Three narrowly focused tools
 
 ## What you need
 
@@ -91,9 +91,11 @@ Other useful columns can be included when the statement has them. FinSight suppo
 
 - Ollama helps understand the question.
 - FinSight checks the query and finds the matching CSV rows.
-- Python calculates the answer from those rows.
+- Pandas calculates monthly totals and category, merchant, and payment-method summaries. It also filters rows before FinSight checks for possible duplicates.
+- A separate structured query path handles detailed filters and rankings, with Python validating the query against the statement.
 - A temporary copy of the CSV is made available through the read-only Filesystem MCP server.
-- Four local FastMCP tools handle monthly totals, category summaries, duplicate checks, and general statement queries.
+
+The local FastMCP server registers the three agent tools plus `query_statement`. The ReAct agent receives only the three required tools; the separate query path uses `query_statement` for questions that need more detailed filters.
 
 If the data is missing or the question is unclear, FinSight can say so or ask for more detail. A transaction CSV cannot show facts it does not contain, such as your current bank balance, net worth, tax owed, or future spending.
 
@@ -101,7 +103,7 @@ If the data is missing or the question is unclear, FinSight can say so or ask fo
 
 Langfuse tracing is optional. It is enabled only for the bundled synthetic statement. To use it, copy `.env.example` to `.env` and add your Langfuse project settings. Keep `.env` private; Git ignores it.
 
-The reviewed evaluation has 12 cases. The local calculation check passed **12/12**. The Langfuse dataset experiment recorded **1.00** for exact-result match and field accuracy. These checks verify calculations when a query plan is already provided. They do not prove that the model understands every question or every CSV format.
+The reviewed calculation evaluation has 12 cases and passed **12/12**. The refreshed Langfuse dataset experiment recorded **1.00** for exact-result match and field accuracy. A separate run checked all **44 saved natural-language questions** with Qwen3 4B; **44/44 passed**. These checks cover the saved sample cases, not every possible question or CSV format. See the [model-check summary](Evaluation/model-check-summary.json) for that run.
 
 - [Developer guide](Documentation/developer-guide.md): commands for project checks.
 - [Trace evidence](Documentation/Tracing/README.md): saved sample records and setup notes.

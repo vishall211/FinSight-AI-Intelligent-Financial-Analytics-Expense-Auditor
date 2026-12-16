@@ -2,14 +2,14 @@
   "project": "My Project",
   "experiment_name": "FinSight deterministic query checks",
   "dataset_name": "finsight-sample-statement-v1",
-  "run_name": "FinSight deterministic query checks - 2026-12-16T19:29:40.778740Z",
+  "run_name": "FinSight deterministic query checks - 2026-12-16T22:06:01.165168Z",
   "items": 12,
   "scores": {
     "exact_result_match": 1.0,
     "field_accuracy": 1.0
   },
   "exact_result_matches": "12/12",
-  "experiment_url": "https://cloud.langfuse.com/project/cmxqinooh01vrad0gog31kne4/experiments/results?baseline=236628d45d9d99d2",
-  "method": "Each reviewed query plan was executed against the bundled synthetic statement. Expected totals, counts, and grouped results were compared exactly.",
+  "experiment_url": "https://cloud.langfuse.com/project/cmxqinooh01vrad0gog31kne4/experiments/results?baseline=4d58ced91bd87b9a",
+  "method": "Each reviewed query plan was executed against the bundled synthetic statement. Expected totals, counts, duplicate group and transaction counts, and grouped results were compared exactly.",
   "scope_note": "This experiment verifies deterministic calculation after query planning; it does not evaluate Ollama's interpretation of question wording."
 }
