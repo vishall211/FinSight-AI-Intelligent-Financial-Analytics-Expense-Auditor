@@ -1,6 +1,6 @@
 {
   "name": "FinSight sample statement checks",
-  "statement": "../data/sample_transactions.csv",
+  "statement": "../Dataset/sample_transactions.csv",
   "description": "Curated deterministic checks for the bundled synthetic statement. Amounts are stored in paise to avoid rounding differences.",
   "cases": [
     {

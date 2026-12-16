@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.evaluate_queries import (  # noqa: E402
+from Evaluation.run_query_checks import (  # noqa: E402
     check_import_edge_cases,
     check_generated_model_case_coverage,
     _answer_fragments,

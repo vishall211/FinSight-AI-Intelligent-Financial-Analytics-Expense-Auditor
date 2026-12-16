@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from dotenv import load_dotenv
 from langfuse import Evaluation, get_client
 
-from src.agent.statement_query import StatementQuery, query_statement_rows
+from src.agent.query_engine import StatementQuery, query_statement_rows
 from src.config import PROJECT_DIR
 from src.transactions import read_statement
 
@@ -54,7 +54,7 @@ def main() -> int:
         print("Langfuse authentication failed. Check the project keys and host in .env.", file=sys.stderr)
         return 1
 
-    statement_path = PROJECT_DIR / "data" / "sample_transactions.csv"
+    statement_path = PROJECT_DIR / "Dataset" / "sample_transactions.csv"
     transactions = read_statement(statement_path)
     dataset = ensure_dataset(client, cases)
 

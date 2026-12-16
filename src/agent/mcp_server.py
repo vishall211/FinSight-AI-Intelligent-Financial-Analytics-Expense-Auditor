@@ -13,7 +13,7 @@ from ..audit import (
     uncategorized_spending_note,
 )
 from ..transactions import read_statement
-from .statement_query import StatementQuery, query_statement_rows
+from .query_engine import StatementQuery, query_statement_rows
 
 
 def create_server(statement: Path) -> FastMCP:

@@ -1,0 +1,25 @@
+# Milestone 03 · Evaluation and demo
+
+**Status: Complete**
+
+## Goal
+
+Check the calculations, save reviewable evidence, and show how FinSight works.
+
+## Evaluation results
+
+- The reviewed evaluation set has 12 questions with expected results and query plans.
+- The local calculation evaluation passed **12/12** cases.
+- A Langfuse dataset run scored **1.00** for exact-result match and field accuracy.
+- The [failure case](../Evaluation/failure_case.md) describes an incorrect peak-day answer and the change made to fix it.
+- The saved model trace shows a combined-filter question that returned **₹1,600.00**. The answer disclosed that its category was inferred.
+
+The Langfuse scores check the calculations after a query plan is supplied. They do not prove that the model can interpret every question or every CSV format.
+
+## Trace evidence
+
+The [trace folder](../Documentation/Tracing/README.md) contains two sample traces and the experiment summary. They use the synthetic statement, not a user's personal CSV.
+
+## Demo
+
+The [10-minute demo](../Demonstration/finsight-demo.mp4) shows the CSV audit, agent answers, trace, evaluation, and known limits. It uses synthetic transactions and computer-generated narration. The video is stored locally; there is no public Drive link.

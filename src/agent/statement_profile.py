@@ -11,7 +11,7 @@ from ..audit import (
     spending_category,
 )
 from ..transactions import Transaction
-from .questions import DATE_CUE, FILTER_ALIASES, MONTHS, ambiguous_food_category, explicit_months
+from .query_planner import DATE_CUE, FILTER_ALIASES, MONTHS, ambiguous_food_category, explicit_months
 
 
 def statement_profile_answer(

@@ -6,8 +6,8 @@ from pathlib import Path
 from random import Random
 import unittest
 
-from src.agent.profile import statement_profile_answer
-from src.agent.questions import (
+from src.agent.statement_profile import statement_profile_answer
+from src.agent.query_planner import (
     PeriodError,
     comparison_arguments,
     ground_query,
@@ -16,7 +16,7 @@ from src.agent.questions import (
     unsupported_transaction_request,
     whole_statement_rank,
 )
-from src.agent.statement_query import OPERATION_METRICS, StatementQuery, query_statement_rows
+from src.agent.query_engine import OPERATION_METRICS, StatementQuery, query_statement_rows
 from src.audit import INCOME_KINDS, summarize
 from src.transactions import StatementError, parse_transaction, read_statement
 
@@ -995,7 +995,7 @@ class FinancialQueryTests(unittest.TestCase):
         self.assertIn("Should I compare", answer)
 
     def test_sample_grocery_vs_entertainment_question_clarifies_missing_category(self):
-        sample = Path(__file__).resolve().parents[1] / "data" / "sample_transactions.csv"
+        sample = Path(__file__).resolve().parents[1] / "Dataset" / "sample_transactions.csv"
         rows = read_statement(sample)
 
         answer = statement_profile_answer("Am I spending more on groceries or entertainment?", rows)
@@ -1006,7 +1006,7 @@ class FinancialQueryTests(unittest.TestCase):
         self.assertIn("Should I compare", answer)
 
     def test_food_alias_clarifies_when_grocery_and_dining_both_exist(self):
-        sample = Path(__file__).resolve().parents[1] / "data" / "sample_transactions.csv"
+        sample = Path(__file__).resolve().parents[1] / "Dataset" / "sample_transactions.csv"
         rows = read_statement(sample)
         comparison = statement_profile_answer(
             "Am I spending more on groceries or food?", rows,
@@ -1170,7 +1170,7 @@ class FinancialQueryTests(unittest.TestCase):
         self.assertIn("1 transfer(s)", answer)
         self.assertIn("₹200.00", answer)
 
-        sample = Path(__file__).resolve().parents[1] / "data" / "sample_transactions.csv"
+        sample = Path(__file__).resolve().parents[1] / "Dataset" / "sample_transactions.csv"
         sample_answer = statement_profile_answer(
             "Did I save any money during November?", read_statement(sample)
         )

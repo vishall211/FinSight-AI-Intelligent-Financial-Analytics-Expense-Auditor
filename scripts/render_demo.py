@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "docs" / "finsight-demo.mp4"
+OUTPUT = ROOT / "Demonstration" / "finsight-demo.mp4"
 SIZE = (1280, 720)
 BACKGROUND = "#0b1220"
 PANEL = "#111c2e"
@@ -172,7 +172,7 @@ SCENES = [
         "section": "10 · Evaluation",
         "title": "The deterministic checks pass 12 of 12",
         "body": "The curated set checks reviewed query plans and exact expected calculations against the sample CSV. Langfuse reports 1.00 exact-result match and 1.00 field accuracy. These scores evaluate the calculation stage, not every possible model interpretation.",
-        "terminal": ["$ .venv/bin/python eval/run_eval.py", "PASS whole_statement_spending", "PASS november_spending", "PASS highest_spending_day", "12/12 cases passed", "Langfuse exact match: 1.00 · field accuracy: 1.00"],
+        "terminal": ["$ .venv/bin/python Evaluation/run_local_eval.py", "PASS whole_statement_spending", "PASS november_spending", "PASS highest_spending_day", "12/12 cases passed", "Langfuse exact match: 1.00 · field accuracy: 1.00"],
         "narration": "The project has a small curated evaluation set of twelve questions with reviewed query plans and exact expected results. Running the local evaluator now returns twelve out of twelve cases passed. The cases include whole statement spending, a November total, income, credits, refund count, net spending, a category total, merchant spending, a transaction count, duplicate groups, monthly spending, and the highest spending day. The same twelve validated query plans were sent to a Langfuse dataset experiment. Exact result match scored one point zero zero, and field accuracy scored one point zero zero. These are useful checks, but we need to define what they do not prove. This experiment checks deterministic calculations after a query plan has already been supplied. It does not prove that Ollama will understand every new wording. Separate generated model and end-to-end checks cover broader phrasings and several CSV shapes, but even those finite test sets cannot guarantee every user question or arbitrary dataset. Evaluation should expand from real failures over time.",
     },
     {

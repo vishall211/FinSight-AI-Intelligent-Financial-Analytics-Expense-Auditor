@@ -28,7 +28,7 @@ from ..config import PROJECT_DIR, ollama_settings, run_with_trace
 from ..prompts import AUDIT_PROMPT, QUERY_PROMPT
 from ..audit import inferred_category_note, spending_category, uncategorized_spending_note
 from ..transactions import read_statement
-from .questions import (
+from .query_planner import (
     AMOUNT_BOUND,
     AMOUNT_RANGE,
     FOLLOW_UP,
@@ -43,8 +43,8 @@ from .questions import (
     unsupported_transaction_request,
     whole_statement_rank,
 )
-from .profile import statement_profile_answer
-from .statement_query import StatementQuery, StatementScope
+from .statement_profile import statement_profile_answer
+from .query_engine import StatementQuery, StatementScope
 
 
 TOP_CATEGORY_QUESTION = re.compile(

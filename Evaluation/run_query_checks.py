@@ -15,8 +15,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.agent.profile import statement_profile_answer
-from src.agent.questions import (
+from src.agent.statement_profile import statement_profile_answer
+from src.agent.query_planner import (
     PeriodError,
     comparison_arguments,
     ground_query,
@@ -25,7 +25,7 @@ from src.agent.questions import (
     unsupported_transaction_request,
     whole_statement_rank,
 )
-from src.agent.statement_query import StatementQuery, query_statement_rows, rupees
+from src.agent.query_engine import StatementQuery, query_statement_rows, rupees
 from src.audit import is_income_kind, spending_category
 from src.transactions import StatementError, parse_date, parse_transaction, read_statement
 
@@ -1890,7 +1890,7 @@ def check_import_edge_cases() -> list[Result]:
 
 
 def check_sample_category_uncertainty() -> list[Result]:
-    sample_path = Path(__file__).resolve().parents[1] / "data" / "sample_transactions.csv"
+    sample_path = Path(__file__).resolve().parents[1] / "Dataset" / "sample_transactions.csv"
     rows = read_statement(sample_path)
     question = "Compare grocery spending in September and October 2026"
 
@@ -2037,8 +2037,8 @@ def check_model_cases(path: Path, rows) -> list[Result]:
     from langchain_core.messages import HumanMessage, SystemMessage
 
     from src.agent.graph import connect_ollama, recover_query_plan
-    from src.agent.profile import statement_profile_answer
-    from src.agent.statement_query import StatementQuery
+    from src.agent.statement_profile import statement_profile_answer
+    from src.agent.query_engine import StatementQuery
     from src.prompts import QUERY_PROMPT
 
     async def collect():
@@ -2226,19 +2226,21 @@ def generated_model_cases(rows, seed: int = 4172026, count: int = 48) -> list[di
     }
 
     cases: list[dict[str, str]] = []
+    metric_cases = []
     for forms in metric_forms.values():
-        for month in rng.sample(months, min(2, len(months))):
-            for template, operation, metric in forms:
-                cases.append({
-                    "question": template.format(period=month_names[month]),
-                    "operation": operation,
-                    "metric": metric,
-                    "scope_json": json.dumps({"month": month}, separators=(",", ":")),
-                    "comparison_json": "",
-                    "group_by": "category",
-                    "rank_direction": "highest",
-                    "limit": "5",
-                })
+        month = rng.choice(months)
+        for template, operation, metric in forms:
+            metric_cases.append({
+                "question": template.format(period=month_names[month]),
+                "operation": operation,
+                "metric": metric,
+                "scope_json": json.dumps({"month": month}, separators=(",", ":")),
+                "comparison_json": "",
+                "group_by": "category",
+                "rank_direction": "highest",
+                "limit": "5",
+            })
+    cases.extend(metric_cases)
 
     ordered_dates = sorted({row.date.isoformat() for row in rows})
     if len(ordered_dates) > 2:
@@ -2401,6 +2403,7 @@ def generated_model_cases(rows, seed: int = 4172026, count: int = 48) -> list[di
         },
     ])
     mandatory_cases = [
+        *(metric_cases if count >= 48 else []),
         {
             "question": "What is the average debit amount per transaction?",
             "operation": "average", "metric": "debits", "scope_json": "{}",
@@ -2770,7 +2773,7 @@ def main() -> int:
         if args.statement:
             smoke_statement, smoke_rows = args.statement, rows
         else:
-            smoke_statement = Path(__file__).resolve().parents[1] / "data" / "sample_transactions.csv"
+            smoke_statement = Path(__file__).resolve().parents[1] / "Dataset" / "sample_transactions.csv"
             smoke_rows = read_statement(smoke_statement)
         results.extend(check_agent_smoke_cases(smoke_statement, smoke_rows))
     if args.generated_agent_cases:

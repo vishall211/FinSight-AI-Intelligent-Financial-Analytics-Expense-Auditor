@@ -6,7 +6,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.agent.statement_query import StatementQuery, query_statement_rows
+from src.agent.query_engine import StatementQuery, query_statement_rows
 from src.transactions import read_statement
 
 

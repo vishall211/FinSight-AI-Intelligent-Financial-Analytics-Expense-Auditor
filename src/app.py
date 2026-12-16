@@ -9,7 +9,7 @@ from .audit import build_report
 from .transactions import StatementError, read_statement
 
 
-SAMPLE_STATEMENT = Path(__file__).resolve().parents[1] / "data" / "sample_transactions.csv"
+SAMPLE_STATEMENT = Path(__file__).resolve().parents[1] / "Dataset" / "sample_transactions.csv"
 
 
 def main() -> int:
