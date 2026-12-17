@@ -1,7 +1,10 @@
 import argparse
 import asyncio
+import importlib.util
 import json
+import os
 import shlex
+import subprocess
 import sys
 from pathlib import Path
 
@@ -10,6 +13,8 @@ from .transactions import StatementError, read_statement
 
 
 SAMPLE_STATEMENT = Path(__file__).resolve().parents[1] / "Dataset" / "sample_transactions.csv"
+PROJECT_DIR = SAMPLE_STATEMENT.parents[1]
+DASHBOARD = Path(__file__).resolve().parent / "dashboard.py"
 
 
 def main() -> int:
@@ -35,7 +40,13 @@ def show_menu() -> int:
     selection = (SAMPLE_STATEMENT, True)
     while True:
         print(f"\nSelected CSV: {selection[0].name}")
-        print("1. Use the sample statement\n2. Upload or change CSV\n3. Ask the AI agent\n0. Exit")
+        print(
+            "1. Use the sample statement\n"
+            "2. Upload or change CSV\n"
+            "3. Ask the AI agent\n"
+            "4. Open the dashboard\n"
+            "0. Exit"
+        )
         choice = input("Choose an option: ").strip()
         if choice in {"1", "2"}:
             new_selection = select_statement(choice)
@@ -44,10 +55,30 @@ def show_menu() -> int:
         elif choice == "3":
             statement, is_sample = selection
             run_agent(statement, trace_sample=is_sample)
+        elif choice == "4":
+            run_dashboard(selection[0])
         elif choice == "0":
             return 0
         else:
-            print("Enter 1, 2, 3, or 0.")
+            print("Enter 1, 2, 3, 4, or 0.")
+
+
+def run_dashboard(statement: Path) -> int:
+    if importlib.util.find_spec("streamlit") is None:
+        print(f"Install project dependencies with: {sys.executable} -m pip install -r requirements.txt")
+        return 1
+
+    environment = dict(os.environ, FINSIGHT_INITIAL_CSV=str(statement.resolve()))
+    try:
+        return subprocess.run(
+            [sys.executable, "-m", "streamlit", "run", str(DASHBOARD)],
+            cwd=PROJECT_DIR,
+            env=environment,
+            check=False,
+        ).returncode
+    except OSError as error:
+        print(f"Could not open the dashboard. {error}", file=sys.stderr)
+        return 1
 
 
 def select_statement(choice: str):

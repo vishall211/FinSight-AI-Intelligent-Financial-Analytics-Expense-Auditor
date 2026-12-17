@@ -41,7 +41,7 @@ def create_server(statement: Path) -> FastMCP:
         debit = selected[selected["direction"] == "debit"]
         credit = selected[selected["direction"] == "credit"]
         spending = debit[debit["kind"] != "internal_transfer"]
-        income = credit[credit["kind"].map(is_income_kind)]
+        income = credit.loc[credit["kind"].map(is_income_kind).astype(bool)]
         unclassified = credit[~credit["kind"].isin(KNOWN_CREDIT_KINDS)]
         return {
             "raw_debits": format_amount(int(debit["amount_paise"].sum())),

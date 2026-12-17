@@ -57,6 +57,24 @@ Start the menu:
 
 Keep Ollama running when you use the AI agent.
 
+### Open the interactive dashboard
+
+The dashboard opens in **Light** mode by default. Its visible **System / Light / Dark** control lets you choose another appearance. System follows your computer's appearance setting; Light and Dark use FinSight's own palettes. The dashboard also includes CSV upload, spending charts, transaction search, duplicate and refund review, and agent chat for the selected statement.
+
+On macOS, run:
+
+```sh
+.venv/bin/python -m streamlit run src/dashboard.py
+```
+
+On Windows, run:
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run src/dashboard.py
+```
+
+Streamlit opens the dashboard in your browser. Ollama must be available when you ask the agent a question.
+
 ### Run a specific CSV or ask a question
 
 On macOS:
@@ -92,6 +110,7 @@ The menu lets you:
 - Choose the sample statement.
 - Select a CSV from your computer.
 - Ask questions about the selected statement.
+- Open the dashboard with option **4**. It starts with the selected CSV, and you can replace it from the dashboard.
 - Exit the program.
 
 The sample audit should show **₹9,597.25 gross spending** and **one possible duplicate group**.

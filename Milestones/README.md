@@ -1,12 +1,13 @@
 # FinSight milestones
 
-FinSight was built in three milestones. Each one adds a part of the project:
+FinSight is built in milestones. Each one adds a part of the project:
 
 1. **Milestone 01:** read a transaction CSV and prepare an audit.
 2. **Milestone 02:** answer questions about the selected CSV.
 3. **Milestone 03:** check the results and show how the project works.
+4. **Milestone 04:** give the user an interactive dashboard for the audit and agent.
 
-The order matters. The agent in Milestone 02 depends on the CSV reader and audit built in Milestone 01. Milestone 03 checks calculations and gathers examples so someone else can review the work.
+The milestones build on each other. The agent depends on the CSV reader and audit from Milestone 01. The dashboard reuses those calculations and the agent, while Milestone 03 records evaluation and demo evidence.
 
 ## Milestone 01 · Read and audit a CSV
 
@@ -55,6 +56,12 @@ The saved Langfuse traces use only the synthetic sample. The narrated demo shows
 - [Evaluation files](../Evaluation/)
 - [Trace evidence](../Documentation/Tracing/README.md)
 - [Demo outline](../Demonstration/walkthrough.md)
+
+## Milestone 04 · Interactive dashboard
+
+The browser dashboard brings CSV upload, spending charts, transaction search, review flags, and agent chat together in one place. It uses the existing audit and agent logic.
+
+- [Milestone 04 details and run commands](04-dashboard.md)
 
 ## Run the project checks
 

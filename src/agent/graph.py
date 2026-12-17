@@ -52,6 +52,16 @@ TOP_CATEGORY_QUESTION = re.compile(
     r"|(?:what|which) (?:is |was )?(?:my )?(?:top|highest) spending category"
     r"|which category (?:did |do )?i (?:spend|spent) (?:the )?most(?: (?:in|on))?)"
 )
+GREETING = re.compile(
+    r"^(?:hi+|hello+|hey+|good morning|good afternoon|good evening|how are you|thanks|thank you)[!.?, ]*$",
+    re.IGNORECASE,
+)
+STATEMENT_CONTEXT = re.compile(
+    r"\b(?:statement|transaction|csv|spend|spent|spending|expense|expenses|income|earn|salary|"
+    r"credit|debit|merchant|category|categories|refund|duplicate|payment|account|balance|"
+    r"financial|money|rupees?|inr|₹|saving|savings|cash flow)\b",
+    re.IGNORECASE,
+)
 
 
 class AgentError(RuntimeError):
@@ -374,6 +384,16 @@ async def ask_statement(
                 return 0
             if not current_question:
                 continue
+            if GREETING.fullmatch(current_question.strip()):
+                greeting_answer = (
+                    "Good morning! What would you like to know about your statement?"
+                    if current_question.strip().casefold().startswith("good morning")
+                    else "Hi! What would you like to know about your statement?"
+                )
+                print(f"\nFinSight: {greeting_answer}")
+                if question is not None:
+                    return 0
+                continue
             clauses = split_compound_question(current_question)
             if len(clauses) > 1:
                 await answer_compound_statement(statement, clauses, trace_sample, messages)
@@ -391,6 +411,28 @@ async def ask_statement(
                 messages.extend([
                     HumanMessage(content=current_question), AIMessage(content=unsupported_reason),
                 ])
+                if question is not None:
+                    return 0
+                continue
+            if not STATEMENT_CONTEXT.search(current_question) and not FOLLOW_UP.search(normalized):
+                general_reply = await model.ainvoke([
+                    SystemMessage(content=(
+                        "You are FinSight, a friendly assistant for a financial statement app. "
+                        "Answer general, non-financial questions briefly and naturally. Do not "
+                        "claim to know facts from the user's statement unless you query its data. "
+                        "If the user asks for statement-specific information, ask them to include "
+                        "the relevant transaction, amount, or period in their question."
+                    )),
+                    HumanMessage(content=current_question),
+                ])
+                answer = str(general_reply.content).rsplit("</think>", 1)[-1]
+                answer = answer.split("<think>", 1)[0].strip()
+                answer = re.sub(r"(?m)^\s*\*[^\n]*\*\s*$", "", answer).strip()
+                if not answer:
+                    answer = "Hi! What would you like to know?"
+                print(f"\nFinSight: {answer}")
+                print("Tools used: general conversation")
+                messages.extend([HumanMessage(content=current_question), AIMessage(content=answer)])
                 if question is not None:
                     return 0
                 continue
@@ -430,6 +472,12 @@ async def ask_statement(
                 })
             elif comparison is not None:
                 route = ranking_route(query_tool, comparison)
+            elif re.search(r"\b(?:each|every|per|monthly|month by month|by month)\b", normalized) and re.search(r"\bmonths?\b", normalized):
+                route = ranking_route(query_tool, {
+                    "operation": "breakdown", "metric": "spending", "scope": {},
+                    "group_by": "month", "rank_direction": "none",
+                    "include_all_groups": True,
+                })
             elif arguments is not None:
                 route = total_route(tools_by_name["monthly_burn"], arguments)
             elif ranking is not None:
