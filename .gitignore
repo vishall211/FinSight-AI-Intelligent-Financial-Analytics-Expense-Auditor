@@ -25,6 +25,7 @@ node_modules/
 *.[cC][sS][vV]
 !Dataset/sample_transactions.csv
 !Dataset/transaction_template.csv
+!Dataset/SBI_Sample.csv
 !Evaluation/labeled_questions.csv
 
 # Local test output

@@ -2,6 +2,8 @@
 
 Start with the [CSV template](transaction_template.csv). Add one row for each transaction. The [sample statement](sample_transactions.csv) shows purchases, salary, refunds, and transfers between your own accounts.
 
+The [SBI-style sample](SBI_Sample.csv) contains 5,000 synthetic transactions across 2025 and 2026. It follows the same columns and is provided for testing larger uploads. It is not a real bank statement and contains no real account data.
+
 ## The four basic columns
 
 ```csv
