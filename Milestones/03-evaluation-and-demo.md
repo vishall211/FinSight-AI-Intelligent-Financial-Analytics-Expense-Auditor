@@ -24,4 +24,4 @@ The [trace folder](../Documentation/Tracing/README.md) contains two sample trace
 
 ## Demo
 
-The [demo outline](../Demonstration/walkthrough.md) covers the CSV audit, agent answers, trace, evaluation, and known limits. Record and share the video separately; video files stay out of GitHub.
+The [project demo](<../Demonstration/FinSight AI – Project Demo.mov>) shows the CSV audit, agent answers, trace, evaluation, and known limits. Its [walkthrough notes](../Demonstration/walkthrough.md) describe the recording. Git LFS stores the large video file.

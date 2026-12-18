@@ -173,8 +173,10 @@ Model-based checks can take several minutes. They test a limited set of question
 
 ## Demo and milestones
 
-- [Read the demo notes](Demonstration/walkthrough.md). The recording is kept locally and is not pushed to GitHub.
+- [Watch the project demo](<Demonstration/FinSight AI – Project Demo.mov>) or [read the demo notes](Demonstration/walkthrough.md).
 - [Read the milestone overview](Milestones/README.md).
+
+The 253 MB recording is stored with Git LFS. Install Git LFS before cloning if you want the video file; the app itself does not need Git LFS.
 
 ## License
 

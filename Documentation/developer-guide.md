@@ -48,12 +48,4 @@ For more options, run:
 
 These checks cover the examples and generated cases. They cannot prove that every possible question or financial CSV will work.
 
-## Rebuild the demo
-
-On macOS, install Pillow and ffmpeg, then run:
-
-```sh
-python3 scripts/render_demo.py
-```
-
-The video is saved to `Demonstration/finsight-demo.mp4`.
+The project demo is stored with Git LFS. Install Git LFS before cloning to download the video. It is not needed to run FinSight.
