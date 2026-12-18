@@ -100,7 +100,7 @@ async def connect_ollama() -> ChatOllama:
         temperature=0,
         reasoning=False,
         num_ctx=8192,
-        num_predict=384,
+        num_predict=512,
         client_kwargs={"timeout": 120},
     )
 
@@ -418,12 +418,16 @@ async def ask_statement(
                 general_reply = await model.ainvoke([
                     SystemMessage(content=(
                         "You are FinSight, a friendly assistant for a financial statement app. "
-                        "Answer general, non-financial questions briefly and naturally. Do not "
-                        "claim to know facts from the user's statement unless you query its data. "
-                        "If the user asks for statement-specific information, ask them to include "
-                        "the relevant transaction, amount, or period in their question."
+                        "Answer in one or two complete, natural sentences. Do not show reasoning, "
+                        "drafts, or analysis. Do not claim to know facts from the user's statement "
+                        "unless you query its data. If the user asks for statement-specific "
+                        "information, invite them to ask about a transaction, amount, or period. "
+                        "Finish every answer with a complete sentence."
                     )),
-                    HumanMessage(content=current_question),
+                    HumanMessage(content=(
+                        f"{current_question}\n/no_think"
+                        if model.model.split(":")[0] == "qwen3" else current_question
+                    )),
                 ])
                 answer = str(general_reply.content).rsplit("</think>", 1)[-1]
                 answer = answer.split("<think>", 1)[0].strip()
