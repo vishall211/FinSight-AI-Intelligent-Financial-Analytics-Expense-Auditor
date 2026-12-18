@@ -24,4 +24,4 @@ The [trace folder](../Documentation/Tracing/README.md) contains two sample trace
 
 ## Demo
 
-The [project demo](<../Demonstration/FinSight AI – Project Demo.mov>) shows the CSV audit, agent answers, trace, evaluation, and known limits. Its [walkthrough notes](../Demonstration/walkthrough.md) describe the recording. Git LFS stores the large video file.
+The [project demo on Google Drive](https://drive.google.com/file/d/10JBXLfFhqTkj-9SqMtRgKIxuoarTSRRw/view?usp=sharing) shows the CSV audit, agent answers, trace, evaluation, and known limits. Its [walkthrough notes](../Demonstration/walkthrough.md) describe the recording. Keep Drive sharing set so reviewers with the link can view it, as the assignment requires.

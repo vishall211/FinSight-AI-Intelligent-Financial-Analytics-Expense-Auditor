@@ -50,7 +50,7 @@ The project includes 12 reviewed questions with expected query plans and results
 
 These scores have a specific limit: they check the calculations after the query plan is supplied. They do not prove that the model will understand every possible question or CSV layout. The project also keeps separate model-planning checks and a written [failure case](../Evaluation/failure_case.md) describing a peak-day mistake and its fix.
 
-The saved Langfuse traces use only the synthetic sample. The [project demo](<../Demonstration/FinSight AI – Project Demo.mov>) shows the audit, sample questions, trace, evaluation, and known limits. See the [walkthrough notes](../Demonstration/walkthrough.md) for details.
+The saved Langfuse traces use only the synthetic sample. The [project demo on Google Drive](https://drive.google.com/file/d/10JBXLfFhqTkj-9SqMtRgKIxuoarTSRRw/view?usp=sharing) shows the audit, sample questions, trace, evaluation, and known limits. See the [walkthrough notes](../Demonstration/walkthrough.md) for details.
 
 - [Milestone 03 details](03-evaluation-and-demo.md)
 - [Evaluation files](../Evaluation/)
