@@ -15,7 +15,7 @@ Use the bundled synthetic statement for the whole demo. Do not show personal fin
 
 ## About the video
 
-The [recorded demo](finsight-demo.mp4) follows this outline. It uses synthetic data and computer-generated narration.
+Use this outline when recording the demo. The generated recording is for local review and is not stored in GitHub.
 
 To rebuild it on macOS, install Pillow and ffmpeg, then run:
 

@@ -173,8 +173,7 @@ Model-based checks can take several minutes. They test a limited set of question
 
 ## Demo and milestones
 
-- [Watch the narrated demo](Demonstration/finsight-demo.mp4). It uses synthetic transactions and computer-generated narration.
-- [Read the demo outline](Demonstration/walkthrough.md).
+- [Read the demo outline](Demonstration/walkthrough.md). Record and share the demo separately; video files stay out of GitHub.
 - [Read the milestone overview](Milestones/README.md).
 
 ## License

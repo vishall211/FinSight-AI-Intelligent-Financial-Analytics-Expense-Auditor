@@ -24,4 +24,4 @@ The [trace folder](../Documentation/Tracing/README.md) contains two sample trace
 
 ## Demo
 
-The [10-minute demo](../Demonstration/finsight-demo.mp4) shows the CSV audit, agent answers, trace, evaluation, and known limits. It uses synthetic transactions and computer-generated narration. The video is stored locally; there is no public Drive link.
+The [demo outline](../Demonstration/walkthrough.md) covers the CSV audit, agent answers, trace, evaluation, and known limits. Record and share the video separately; video files stay out of GitHub.

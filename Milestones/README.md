@@ -50,7 +50,7 @@ The project includes 12 reviewed questions with expected query plans and results
 
 These scores have a specific limit: they check the calculations after the query plan is supplied. They do not prove that the model will understand every possible question or CSV layout. The project also keeps separate model-planning checks and a written [failure case](../Evaluation/failure_case.md) describing a peak-day mistake and its fix.
 
-The saved Langfuse traces use only the synthetic sample. The narrated demo shows the audit, sample questions, trace, evaluation, and known limits. The video is stored in the project; it is not configured as a public Drive link.
+The saved Langfuse traces use only the synthetic sample. The [demo outline](../Demonstration/walkthrough.md) covers the audit, sample questions, trace, evaluation, and known limits. Record and share the video separately; video files stay out of GitHub.
 
 - [Milestone 03 details](03-evaluation-and-demo.md)
 - [Evaluation files](../Evaluation/)
