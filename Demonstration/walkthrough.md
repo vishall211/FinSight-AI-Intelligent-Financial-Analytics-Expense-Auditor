@@ -1,26 +1,17 @@
-# Demo outline · 10 minutes
+# FinSight AI project demo
 
-Use the bundled synthetic statement for the whole demo. Do not show personal financial information or values from `.env`.
+## Recording
 
-| Time | What to show |
-| --- | --- |
-| 0:00–1:00 | Introduce the Agent track, the expense-audit problem, and the local setup. |
-| 1:00–2:30 | Show the CSV template and explain the four required columns and useful optional columns. |
-| 2:30–4:00 | Run the sample audit. Point out spending, credits, categories, possible duplicates, and the refund. |
-| 4:00–6:30 | Ask about November spending, category totals, and one question with several filters. Show the result and selected tool. |
-| 6:30–7:30 | Show how FinSight handles unclear questions, missing columns, and inferred categories. |
-| 7:30–8:30 | Show the sample Langfuse trace, including its model and tool steps, tags, and session. |
-| 8:30–9:30 | Run the local evaluation and explain what its 12 cases check. |
-| 9:30–10:00 | Review the supported CSVs, limits, and possible next improvements. |
+The project demo is [FinSight AI – Project Demo.mov](FinSight%20AI%20%E2%80%93%20Project%20Demo.mov). It is about 7 minutes and 27 seconds long. Git LFS stores the video separately from the source files.
 
-## About the video
+## What the demo covers
 
-Use this outline when recording the demo. The generated recording is for local review and is not stored in GitHub.
+The recording introduces the project and its folders, explains the main tools and why they are used, then walks through the FinSight dashboard. It shows the statement overview, transaction list, review flags, and the agent answering questions about the selected CSV.
 
-To rebuild it on macOS, install Pillow and ffmpeg, then run:
+The uploaded SBI-style file is synthetic test data with 5,000 rows. It is not a real bank statement. Avoid showing personal financial information or `.env` values in any future recording.
 
-```sh
-python3 scripts/render_demo.py
-```
+## Project references
 
-The script writes the video to `Demonstration/finsight-demo.mp4`. The assignment requests an accessible Drive link; the project currently keeps the video locally and does not configure Drive sharing. Sample trace files are in [Documentation/Tracing](../Documentation/Tracing/).
+- [Run and install FinSight](../README.md)
+- [Milestone 03: evaluation and demo](../Milestones/03-evaluation-and-demo.md)
+- [Saved trace examples](../Documentation/Tracing/README.md)
