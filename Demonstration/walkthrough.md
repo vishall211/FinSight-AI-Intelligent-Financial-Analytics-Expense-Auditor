@@ -2,7 +2,7 @@
 
 ## Recording
 
-The project demo is [FinSight AI – Project Demo.mov](FinSight%20AI%20%E2%80%93%20Project%20Demo.mov). It is about 7 minutes and 27 seconds long. Git LFS stores the video separately from the source files.
+The project demo is `FinSight AI – Project Demo.mov`. It is about 7 minutes and 27 seconds long and stays on this computer. Video recordings are ignored by Git and are not uploaded to the source repository.
 
 ## What the demo covers
 

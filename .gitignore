@@ -37,4 +37,3 @@ htmlcov/
 # Keep demonstration recordings local; they are too large for the source repository.
 Demonstration/*.mp4
 Demonstration/*.mov
-!Demonstration/FinSight AI – Project Demo.mov

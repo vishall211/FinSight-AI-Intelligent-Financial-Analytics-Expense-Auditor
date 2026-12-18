@@ -173,7 +173,7 @@ Model-based checks can take several minutes. They test a limited set of question
 
 ## Demo and milestones
 
-- [Watch the project demo](Demonstration/FinSight%20AI%20%E2%80%93%20Project%20Demo.mov) or [read the demo notes](Demonstration/walkthrough.md). Git LFS stores the video separately from the source files.
+- [Read the demo notes](Demonstration/walkthrough.md). The recording is kept locally and is not pushed to GitHub.
 - [Read the milestone overview](Milestones/README.md).
 
 ## License
